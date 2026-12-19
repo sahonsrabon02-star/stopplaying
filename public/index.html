@@ -1100,6 +1100,18 @@
     // Auth Popup Modal Controls
     var authModal = document.getElementById('auth-modal');
     function openAuthModal(tab) {
+      // Already signed in (cookie session): login click goes straight in,
+      // no second login form.
+      if (window.__zcUser) { window.location.href = window.__zcUser.role === 'admin' ? '/admin' : '/chat'; return; }
+      // Session check may still be in flight: verify cookie first.
+      if (typeof zcHomeCheckSession === 'function') {
+        zcHomeCheckSession().then(function (user) {
+          if (user) { window.location.href = user.role === 'admin' ? '/admin' : '/chat'; return; }
+          switchAuthTab(tab || 'login');
+          if (authModal && typeof authModal.showModal === 'function' && !authModal.open) authModal.showModal();
+        });
+        return;
+      }
       switchAuthTab(tab || 'login');
       if (authModal && typeof authModal.showModal === 'function') {
         authModal.showModal();
@@ -1168,7 +1180,7 @@
       var payload = apiKey ? { api_key: apiKey } : { email: email, password: password };
       showStatus(statusId, 'Signing in...', false);
       fetch(url, {
-        method: 'POST',
+        method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(payload)
       }).then(function (res) {
@@ -1292,6 +1304,7 @@
     function zcHomeSetToken(t) { try { if (t) sessionStorage.setItem(ZC_SESSION_KEY, t); } catch (_) {} }
     function zcHomeClearToken() { try { sessionStorage.removeItem(ZC_SESSION_KEY); } catch (_) {} }
     function zcHomeApplyLoggedIn(user) {
+      window.__zcUser = user || null;
       var loginBtn = document.getElementById('topbar-login-btn');
       var regBtn = document.getElementById('topbar-register-btn');
       var label = user && user.name ? (user.name + ' (id ' + user.id + ')') : 'Logged in';
@@ -1320,16 +1333,19 @@
     function zcHomeLogout() {
       var t = zcHomeToken();
       zcHomeClearToken();
-      if (t) fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t } }).catch(function () {});
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'include', headers: t ? { 'Authorization': 'Bearer ' + t } : {} }).catch(function () {});
       window.location.reload();
     }
     function zcHomeCheckSession() {
+      // Cookie session first (login once, stays logged in across tabs);
+      // sessionStorage token only as same-tab fallback header.
       var t = zcHomeToken();
-      if (!t) return;
-      fetch('/api/auth/session', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t, 'Accept': 'application/json' } })
+      var headers = { 'Accept': 'application/json' };
+      if (t) headers['Authorization'] = 'Bearer ' + t;
+      return fetch('/api/auth/me', { credentials: 'include', headers: headers })
         .then(function (res) { return res.ok ? res.json() : null; })
-        .then(function (data) { if (data && data.ok && data.user) zcHomeApplyLoggedIn(data.user); else zcHomeClearToken(); })
-        .catch(function () {});
+        .then(function (data) { if (data && data.ok && data.user) zcHomeApplyLoggedIn(data.user); else { window.__zcUser = null; zcHomeClearToken(); } return window.__zcUser; })
+        .catch(function () { return null; });
     }
     document.addEventListener('DOMContentLoaded', zcHomeCheckSession);
   </script>
