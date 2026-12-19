@@ -96,6 +96,11 @@ function createCors(opts) {
     if (parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") return false;
     if (allowedSet.has(parsedOrigin.origin)) return true;
     if (appOrigin && parsedOrigin.origin === appOrigin) return true;
+    // Same-host self-origin: the admin/chat UI served by this gateway
+    // calls its own API. Origin host must equal the Host header exactly;
+    // a cross-site page cannot forge either.
+    const hostHeader = String((req && req.headers && req.headers.host) || "").trim().toLowerCase();
+    if (hostHeader && parsedOrigin.host.toLowerCase() === hostHeader) return true;
     // Loopback self-origin: the local UI/tools reach this server on
     // loopback, but a DNS-rebinding page must never pass. Both the
     // Origin and the Host header must be loopback literals with the
