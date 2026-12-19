@@ -350,6 +350,7 @@
     create(body) { return post("/api/admin/users", body || {}); },
     update(id, body) { return call("/api/admin/users/" + encodeURIComponent(id), { method: "PUT", body: body || {} }); },
     remove(id) { return call("/api/admin/users/" + encodeURIComponent(id), { method: "DELETE" }); },
+    rotateToken(id) { return post("/api/admin/users/" + encodeURIComponent(id) + "/token", {}); },
   };
 
   const agents = {

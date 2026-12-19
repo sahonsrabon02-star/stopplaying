@@ -1750,6 +1750,16 @@ td { font-size:12.5px; line-height:1.5; }
 </section>
 <section class="view" id="view-mcp"><div class="page-head"><div><h1 class="page-title">MCP</h1></div><div style="display:flex;gap:7px"><button class="btn" id="mcpRefresh">↻ Refresh</button><button class="btn green" id="mcpAddBtn">＋ Add MCP</button></div></div>
 <div class="grid stats"><div class="panel stat"><div class="stat-label">MCP status</div><div class="stat-value" id="mcpEnabled">—</div></div><div class="panel stat"><div class="stat-label">Tools</div><div class="stat-value" id="mcpToolCount">—</div></div><div class="panel stat"><div class="stat-label">Tool calls</div><div class="stat-value" id="mcpCalls">—</div></div><div class="panel stat"><div class="stat-label">Failed calls</div><div class="stat-value" id="mcpFailed">—</div></div></div>
+<div class="panel" style="margin-bottom:16px"><div class="panel-head"><div class="panel-title">Connect a client (no browser login)</div></div><div class="panel-body">
+<div class="form-grid">
+<div class="form-row full"><label>MCP URL</label><div style="display:flex;gap:7px"><input class="field mono" id="mcpConnectUrl" readonly value="https://zc-zombiecoder.onrender.com/mcp"><button class="btn" id="mcpCopyUrl">Copy URL</button></div></div>
+<div class="form-row full"><label>API BASE URL (OpenAI-compatible)</label><div style="display:flex;gap:7px"><input class="field mono" id="apiConnectUrl" readonly value="https://zc-zombiecoder.onrender.com/v1"><button class="btn" id="apiCopyUrl">Copy URL</button></div></div>
+<div class="form-row full"><label>TOKEN</label><div class="mono" style="font-size:12.5px">Authorization: Bearer &lt;user API token&gt;</div></div>
+</div>
+<p style="font-size:12.5px;line-height:1.7;margin:10px 0 0">Token = the user's own API token. Create user + API in API Users (key shown once, stored hashed), or New API token there / in chat Settings. Old token revoked on rotate.<br>
+How it works: client sends initialize with the Bearer token (handshake) → server returns an MCP session id bound to that user → tools/list and tools/call carry the session id; another user cannot borrow it. Same token works on /v1 chat and models.</p>
+<div style="margin-top:10px"><button class="btn" id="mcpCopyConfig">Copy MCP client config</button></div>
+</div></div>
 <div class="panel" id="mcpAddPanel" style="display:none;margin-bottom:16px"><div class="panel-head"><div class="panel-title">Add MCP server</div></div><div class="panel-body"><div class="form-grid">
 <div class="form-row"><label>NAME</label><input class="field" id="mcpAddName" placeholder="context7"></div>
 <div class="form-row"><label>TRANSPORT</label><select class="field" id="mcpAddTransport"><option value="http">HTTP</option><option value="sse">SSE</option></select></div>
@@ -2205,6 +2215,11 @@ td { font-size:12.5px; line-height:1.5; }
         $$('[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
         $$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
         $('#mcpRefresh')?.addEventListener('click', () => loadMcp().then(() => toast('MCP refreshed')).catch(e => toast('MCP failed: ' + e.message)));
+        (function(){ const origin=location.origin; const u=$('#mcpConnectUrl'); if(u) u.value=origin+'/mcp'; const a=$('#apiConnectUrl'); if(a) a.value=origin+'/v1';
+          const copy=(id,btn)=>{ const b=$(btn); if(b) b.onclick=()=>navigator.clipboard.writeText($(id).value).then(()=>toast('Copied')); };
+          copy('#mcpConnectUrl','#mcpCopyUrl'); copy('#apiConnectUrl','#apiCopyUrl');
+          const cc=$('#mcpCopyConfig'); if(cc) cc.onclick=()=>navigator.clipboard.writeText(JSON.stringify({mcpServers:{zombiecoder:{url:origin+'/mcp',headers:{Authorization:'Bearer <user API token>'}}}},null,2)).then(()=>toast('MCP config copied'));
+        })();
         $('#clientsRefresh')?.addEventListener('click', () => loadMcp().then(() => toast('Clients refreshed')).catch(e => toast(e.message)));
         $('#mcpAddBtn')?.addEventListener('click', () => { const el = $('#mcpAddPanel'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; });
         $('#mcpAddSave')?.addEventListener('click', async () => {
@@ -2696,6 +2711,7 @@ td { font-size:12.5px; line-height:1.5; }
                     ? '<button class="btn small danger" data-user-disable="' + esc(u.id) + '">Disable</button>'
                     : '<button class="btn small softgreen" data-user-enable="' + esc(u.id) + '">Enable</button>') +
                 '<button class="btn small" data-user-reset="' + esc(u.id) + '">Reset password</button>' +
+                '<button class="btn small softgreen" data-user-token="' + esc(u.id) + '">New API token</button>' +
                 '<button class="btn small danger" data-user-delete="' + esc(u.id) + '">Delete</button>' +
                 '</div></td></tr>').join('') ||
                 '<tr><td colspan="7" class="muted">No users yet</td></tr>';
@@ -2703,6 +2719,14 @@ td { font-size:12.5px; line-height:1.5; }
             $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await ZCAdmin.users.update(b.dataset.userDisable, { enabled: false }); await loadUsers(); } catch (e) { toast(e.message); } });
             $$('[data-user-enable]').forEach(b => b.onclick = async () => { try { await ZCAdmin.users.update(b.dataset.userEnable, { enabled: true }); await loadUsers(); } catch (e) { toast(e.message); } });
             $$('[data-user-reset]').forEach(b => b.onclick = () => ayResetPassword(b.dataset.userReset));
+            $$('[data-user-token]').forEach(b => b.onclick = async () => {
+                if (!window.confirm('Create a new API bearer token? The old token stops working immediately.')) return;
+                try {
+                    const created = await ZCAdmin.users.rotateToken(b.dataset.userToken);
+                    openModal('Copy this API token now', '<p class="sub">Shown once. Use as Authorization: Bearer &lt;token&gt; for /v1 and /mcp without browser login.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>' + esc(created.apiKey) + '</textarea><button class="btn small" id="copyUserKey">Copy token</button>', []);
+                    $('#copyUserKey').onclick = () => navigator.clipboard.writeText(created.apiKey).then(() => toast('API token copied'));
+                } catch (e) { toast('Token failed: ' + e.message); }
+            });
             $$('[data-user-delete]').forEach(b => b.onclick = async () => {
                 if (!window.confirm('Delete this user?')) return;
                 try { await ZCAdmin.users.remove(b.dataset.userDelete); await loadUsers(); }
@@ -2722,7 +2746,7 @@ td { font-size:12.5px; line-height:1.5; }
                     try {
                         const created = await ZCAdmin.users.create(body);
                         closeModal();
-                        openModal('Copy this API key now', '<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>' + esc(created.apiKey) + '</textarea><button class="btn small" id="copyUserKey">Copy key</button>', []);
+                        openModal('Copy this API key now', '<p class="sub">Shown once. Use as Authorization: Bearer &lt;token&gt; for /v1 and /mcp without browser login.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>' + esc(created.apiKey) + '</textarea><button class="btn small" id="copyUserKey">Copy key</button>', []);
                         $('#copyUserKey').onclick = () => navigator.clipboard.writeText(created.apiKey).then(() => toast('API key copied'));
                         await loadUsers();
                     } catch (e) { toast('Create user failed: ' + e.message); }

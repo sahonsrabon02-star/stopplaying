@@ -3786,6 +3786,23 @@ function createHttpHandler() {
         sendJson(res, 200, { ok: true, user: publicAuthUser(changed.user) });
         return;
       }
+      if (req.method === "POST" && url.pathname === "/api/auth/token") {
+        // Own API bearer token: shown once, old token revoked at once.
+        const body = await bodyOr400();
+        if (body === null) return;
+        const me = state.auth.listUsers().find((u) => u.id === user.id);
+        if (me && me.passwordSet) {
+          const checked = state.auth.verifyPassword(me.email, body.password || "");
+          if (!checked.ok || checked.user.id !== user.id) {
+            sendJson(res, 401, { error: "bad-credentials" });
+            return;
+          }
+        }
+        const rotated = state.auth.rotateApiKey(user.id);
+        if (!rotated.ok) { sendJson(res, 404, { error: rotated.reason }); return; }
+        sendJson(res, 200, { ok: true, apiKey: rotated.apiKey, usage: "Authorization: Bearer <apiKey>" });
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/api/auth/logout") {
         const creds = state.auth.readAuth(req.headers);
         if (creds.token) state.auth.revokeSession(creds.token);
@@ -3811,6 +3828,14 @@ function createHttpHandler() {
           return;
         }
         sendJson(res, 201, { ok: true, user: created.user, apiKey: created.apiKey });
+        return;
+      }
+      const userTokenMatch = /^\/api\/admin\/users\/([^/]+)\/token$/.exec(url.pathname);
+      if (userTokenMatch && req.method === "POST") {
+        if (!requireAdmin()) return;
+        const rotated = state.auth.rotateApiKey(decodeURIComponent(userTokenMatch[1]));
+        if (!rotated.ok) { sendJson(res, 404, { error: rotated.reason }); return; }
+        sendJson(res, 200, { ok: true, user: rotated.user, apiKey: rotated.apiKey, usage: "Authorization: Bearer <apiKey>" });
         return;
       }
       const userIdMatch = /^\/api\/admin\/users\/([^/]+)$/.exec(url.pathname);

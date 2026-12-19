@@ -521,6 +521,14 @@ html.dark body { background: #0f0f0e; color: #f4f4f5; }
         <button type="button" onclick="handleSignOut()" class="px-3 py-1.5 text-[12px] font-medium border border-[#e5e5e7] dark:border-[#3f3f46] rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">Log out</button>
       </div>
       <p class="text-[11.5px] text-gray-400">Login creates a 24-hour session cookie. No API key is needed in chat.</p>
+      <div class="flex gap-2 items-center">
+        <input type="password" id="ownTokenPassword" placeholder="Current password" autocomplete="current-password" class="px-3 py-1.5 text-[12px] bg-transparent border border-[#e5e5e7] dark:border-[#3f3f46] rounded-lg outline-none">
+        <button type="button" onclick="rotateOwnApiToken()" class="px-3 py-1.5 text-[12px] font-medium border border-[#e5e5e7] dark:border-[#3f3f46] rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">New API token</button>
+      </div>
+      <div id="ownTokenBox" class="hidden space-y-1">
+        <p class="text-[11.5px] text-gray-400">Shown once. Old token revoked. Use: Authorization: Bearer &lt;token&gt;</p>
+        <textarea id="ownTokenValue" rows="2" readonly class="w-full px-3 py-2 text-[12px] font-mono bg-transparent border border-[#e5e5e7] dark:border-[#27272a] rounded-lg outline-none"></textarea>
+      </div>
     </div>
     <div class="p-4 space-y-2">
       <label class="block text-[13px] font-medium">Model ID (optional override)</label>
@@ -544,7 +552,7 @@ html.dark body { background: #0f0f0e; color: #f4f4f5; }
 <!-- CONNECTORS TAB -->
 <div class="tab-pane hidden max-w-xl space-y-4" id="tabContent-connectors">
   <h2 class="text-base font-semibold">Connectors</h2>
-  <p class="text-[12px] text-gray-500 dark:text-zinc-400">Connect your own Facebook Ads, Messenger and WhatsApp accounts. Credentials are encrypted on the gateway and only ever used for your own user id. Your gateway login already gives you your API key — nothing else to connect for chat.</p>
+  <p class="text-[12px] text-gray-500 dark:text-zinc-400">Connect your own Facebook Ads, Messenger and WhatsApp accounts. Credentials are encrypted on the gateway and only ever used for your own user id. For API/MCP clients without browser login, create your bearer token in Settings.</p>
   <div id="connectorList" class="space-y-3"></div>
   <p class="text-[11.5px] text-gray-400">Status never shows a secret — only whether a credential is set. A shared admin connection is used when you have not connected your own.</p>
 </div>
@@ -2830,6 +2838,17 @@ function switchTab(tabId, btn) {
   if (tabId === 'storage') updateStorageStats();
 }
 
+async function rotateOwnApiToken() {
+  if (!window.confirm('Create a new API bearer token? The old token stops working immediately.')) return;
+  try {
+    const res = await fetch('/api/auth/token', { method: 'POST', credentials: 'include', headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()), body: JSON.stringify({ password: document.getElementById('ownTokenPassword').value }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    document.getElementById('ownTokenBox').classList.remove('hidden');
+    document.getElementById('ownTokenValue').value = data.apiKey;
+    showToast('API token created — copy it now');
+  } catch (e) { showToast('Token failed: ' + e.message); }
+}
 function handleSignOut() {
   if (typeof window.zcSignOut === 'function') window.zcSignOut();
   closeModal();

@@ -310,6 +310,17 @@ function createAuth(opts) {
     return { ok: true, revoked: info.changes > 0 };
   }
 
+  // Rotate/revoke the API bearer token: a fresh key replaces the hash,
+  // so the old key stops working immediately. Plaintext returned once.
+  function rotateApiKey(id) {
+    const row = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
+    if (!row) return { ok: false, reason: "unknown-user" };
+    const apiKey = randomToken("zc_", 32);
+    db.prepare("UPDATE users SET api_key_hash = ? WHERE id = ?").run(hashKey(apiKey), id);
+    const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
+    return { ok: true, user: publicUser(updated), apiKey };
+  }
+
   function listUsers() {
     const rows = db
       .prepare("SELECT * FROM users ORDER BY created_at ASC, id ASC")
@@ -410,6 +421,13 @@ function createAuth(opts) {
   function authenticate(headers) {
     const creds = readAuth(headers);
     if (creds.token) {
+      // Bearer carries either a browser session token (sess_) or the
+      // user's API key (zc_) for non-browser API/MCP clients.
+      if (creds.token.startsWith("zc_")) {
+        const checked = verifyApiKey(creds.token);
+        if (!checked.ok) return { ok: false, reason: checked.reason };
+        return { ok: true, user: checked.user, via: "api-key" };
+      }
       const checked = verifySession(creds.token);
       if (!checked.ok) return { ok: false, reason: checked.reason };
       return { ok: true, user: checked.user, via: "session" };
@@ -435,6 +453,7 @@ function createAuth(opts) {
     verifySession,
     revokeSession,
     listUsers,
+    rotateApiKey,
     updateUser,
     deleteUser,
     readAuth,
