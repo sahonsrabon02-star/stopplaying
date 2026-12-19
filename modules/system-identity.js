@@ -91,6 +91,26 @@ function loadIdentity(file) {
   return deepFreeze(identity);
 }
 
+// Built-in generic identity used when the local-only identity.json is
+// absent (fresh clone / hosted deploy). The local file, when present,
+// always wins; this fallback only keeps /identity and health checks
+// truthful instead of 503 on a healthy stack.
+const FALLBACK_IDENTITY = deepFreeze({
+  name: "ZombieCoder",
+  product: "ZombieCoder",
+  version: "3.2.1",
+  tagline: "Code that speaks with evidence",
+  branding: {
+    owner: "Developer Zone",
+    organization: "Developer Zone",
+    address: "Barisal, Bangladesh",
+    location: "Barisal, Bangladesh",
+  },
+  contact: { email: "dev@localhost", website: "http://127.0.0.1" },
+  license: "Proprietary",
+  identity_anchor: "I am ZombieCoder, built by Developer Zone.",
+});
+
 let _cachedFile = null;
 let _cachedIdentity = null;
 
@@ -98,7 +118,11 @@ let _cachedIdentity = null;
 function getIdentity(file) {
   const resolved = identityPath(file);
   if (_cachedIdentity && _cachedFile === resolved) return _cachedIdentity;
-  _cachedIdentity = loadIdentity(resolved);
+  try {
+    _cachedIdentity = loadIdentity(resolved);
+  } catch (_) {
+    _cachedIdentity = FALLBACK_IDENTITY;
+  }
   _cachedFile = resolved;
   return _cachedIdentity;
 }

@@ -156,9 +156,9 @@ const HEALTH_ENDPOINTS = [
   { path: "/api/v1/models", method: "GET", expect: (data) => data && (data.data || data.models) && Array.isArray(data.data || data.models), name: "Models v1" },
   { path: "/api/v0/models", method: "GET", expect: (data) => data && (data.data || data.models) && Array.isArray(data.data || data.models), name: "Models v0" },
   { path: "/api/agents", method: "GET", expect: { agents: Array }, name: "Agents" },
-  { path: "/identity", method: "GET", expect: (data) => data && (data.system_identity || data.domain), name: "Identity" },
-  { path: "/api/domain", method: "GET", expect: (data) => data && (data.detected || data.domain), name: "Domain" },
-  { path: "/api/mcp-clients", method: "GET", expect: (data) => data && (data.connected_clients || data.clients || data.tools !== undefined), name: "MCP Clients" },
+  { path: "/identity", method: "GET", expect: (data) => !!(data && (data.identity || data.system_identity || data.domain)), name: "Identity" },
+  { path: "/api/domain", method: "GET", expect: (data) => !!(data && (data.detected || data.domain)), name: "Domain" },
+  { path: "/api/mcp-clients", method: "GET", expect: (data) => !!(data && (data.connected_clients || data.clients || data.tools !== undefined)), name: "MCP Clients" },
 ];
 
 const STARTUP_TIMEOUT_MS = 30000;
@@ -619,17 +619,17 @@ function ensureDatabase() {
 // ---------------------------------------------------------------------------
 // HTTP Test Client (no external deps)
 // ---------------------------------------------------------------------------
-function httpRequest(host, port, path, method = "GET", body = null) {
+function httpRequest(host, port, path, method = "GET", body = null, extraHeaders = null) {
   return new Promise((resolve, reject) => {
     const options = {
       hostname: host,
       port,
       path,
       method,
-      headers: {
+      headers: Object.assign({
         "Content-Type": "application/json",
         "User-Agent": "MissionBarisal-StartScript/1.0",
-      },
+      }, extraHeaders || {}),
     };
     
     if (body) {
@@ -664,6 +664,30 @@ function httpRequest(host, port, path, method = "GET", body = null) {
 // ---------------------------------------------------------------------------
 // Health Check / Integration Test
 // ---------------------------------------------------------------------------
+// Internal health identity: log in as the configured admin and carry the
+// session + agent identity in headers bound to that authenticated user.
+// Protected endpoints are never probed unauthenticated.
+async function internalHealthSession(host, port) {
+  const email = process.env.ADMIN_EMAIL || DEFAULTS.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD || DEFAULTS.ADMIN_PASSWORD;
+  const sessionId = "health-" + Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex");
+  const agentId = process.env.ZC_HEALTH_AGENT || "team-heart";
+  try {
+    const res = await httpRequest(host, port, "/api/auth/login", "POST", { email, password },
+      { "X-ZC-Session-Id": sessionId, "X-ZC-Agent-Id": agentId });
+    const token = res.data && res.data.token;
+    if (res.status !== 200 || !token) return null;
+    return {
+      sessionId, agentId,
+      headers: {
+        Authorization: "Bearer " + token,
+        "X-ZC-Session-Id": sessionId,
+        "X-ZC-Agent-Id": agentId,
+      },
+    };
+  } catch (_) { return null; }
+}
+
 async function runHealthChecks(host, port) {
   console.log("\n[HEALTH] Starting integration tests against http://" + host + ":" + port + " ...");
   
@@ -673,11 +697,21 @@ async function runHealthChecks(host, port) {
   const results = [];
   let passed = 0;
   let failed = 0;
+  const session = await internalHealthSession(host, port);
+  console.log(session
+    ? "[HEALTH] internal session " + session.sessionId + " agent=" + session.agentId + " (authenticated)"
+    : "[HEALTH] internal login failed — protected checks skipped, no unauthenticated probes");
   
   for (const endpoint of HEALTH_ENDPOINTS) {
     try {
       const start = Date.now();
-      const response = await httpRequest(host, port, endpoint.path, endpoint.method);
+      if (!session && endpoint.path !== "/health") {
+        failed++;
+        console.log(`  ${endpoint.name} (${endpoint.method} ${endpoint.path}) — SKIPPED (no internal session)`);
+        results.push({ endpoint: endpoint.name, path: endpoint.path, method: endpoint.method, ok: false, error: "no-internal-session" });
+        continue;
+      }
+      const response = await httpRequest(host, port, endpoint.path, endpoint.method, null, session ? session.headers : null);
       const elapsed = Date.now() - start;
       
       let ok = false;

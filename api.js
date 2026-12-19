@@ -3057,7 +3057,7 @@ function createHttpHandler() {
       if (req.method === "OPTIONS") {
         if (corsOrigin) {
           res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE");
-          res.setHeader("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Session-Id, X-Verify-Token, X-Working-Dir, X-File-Name, X-Admin-Token, X-Api-Key");
+          res.setHeader("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Session-Id, X-ZC-Session-Id, X-ZC-Agent-Id, X-Verify-Token, X-Working-Dir, X-File-Name, X-Admin-Token, X-Api-Key");
           res.setHeader("Access-Control-Max-Age", "86400");
         }
         res.writeHead(204, trustHeaders());
@@ -3085,6 +3085,14 @@ function createHttpHandler() {
           return;
         }
         user = authed.user;
+        // Identity rides inside the authenticated session: session/agent
+        // headers are only honoured after authentication succeeds, never
+        // as a substitute for it.
+        req.zcIdentity = {
+          userId: user.id, role: user.role,
+          sessionId: String(req.headers["x-zc-session-id"] || req.headers["x-session-id"] || ""),
+          agentId: String(req.headers["x-zc-agent-id"] || ""),
+        };
       }
       const requireAdmin = () => {
         if (!user || user.role !== "admin") {
@@ -3454,7 +3462,8 @@ function createHttpHandler() {
         // server (gap: H3). Admins see the full form at /api/admin/rate-limits.
         sendJson(res, 200, {
           ok: true, healthy: true, version: VERSION, port: state.port,
-          servedModels: state.served.length, agents: state.pool.length,
+          uptime: Math.floor(process.uptime()), uptimeSec: Math.floor(process.uptime()),
+          servedModels: state.served.length, models: state.served.length, agents: state.pool.length,
           providers: state.health.publicHealthReport().providers,
         });
         return;

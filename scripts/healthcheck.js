@@ -49,6 +49,35 @@ const MAIN_URL = process.env.MAIN_SERVER_MCP || "http://localhost:5050/mcp";
 
 const results = []; // { name, ok, detail, fixed? }
 
+// Internal health identity: log in as the configured admin; session and
+// agent identity ride in headers bound to that authenticated user.
+// Protected endpoints are never probed unauthenticated.
+let healthHeaders = null;
+async function internalSession(base) {
+  const crypto = require("node:crypto");
+  const { DEFAULTS } = require(path.join(ROOT, "lib", "env.js"));
+  const email = process.env.ADMIN_EMAIL || DEFAULTS.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD || DEFAULTS.ADMIN_PASSWORD;
+  const sessionId = "health-" + Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex");
+  const agentId = process.env.ZC_HEALTH_AGENT || "team-heart";
+  try {
+    const res = await fetch(base + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-ZC-Session-Id": sessionId, "X-ZC-Agent-Id": agentId },
+      body: JSON.stringify({ email, password }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.token) return null;
+    healthHeaders = {
+      Authorization: "Bearer " + data.token,
+      "X-ZC-Session-Id": sessionId,
+      "X-ZC-Agent-Id": agentId,
+    };
+    return healthHeaders;
+  } catch (_) { return null; }
+}
+
 function record(name, ok, detail, fixed) {
   results.push({ name, ok, detail, fixed });
 }
@@ -56,8 +85,11 @@ function record(name, ok, detail, fixed) {
 /** GET a JSON endpoint; returns null on any failure. */
 async function httpGetJson(url, timeout = 5000) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+    if (!healthHeaders) return null;
+    const res = await fetch(url, { headers: healthHeaders, signal: AbortSignal.timeout(timeout) });
     if (!res.ok) return null;
+    const sid = res.headers.get("mcp-session-id");
+    if (sid && healthHeaders) healthHeaders["Mcp-Session-Id"] = sid;
     return await res.json();
   } catch (_) {
     return null;
@@ -69,13 +101,15 @@ async function rpc(url, body, { ca, timeout = 5000 } = {}) {
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(healthHeaders || {}) },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),
       // Node's fetch has no `ca` option — for the HTTPS check we drop to
       // https.request where verification can stay ON with our own cert.
       ...(ca ? {} : {}),
     });
+    const sid = res.headers.get("mcp-session-id");
+    if (sid && healthHeaders) healthHeaders["Mcp-Session-Id"] = sid;
     return await res.json();
   } catch (_) {
     return null;
@@ -152,7 +186,7 @@ async function main() {
 
   // ── 1. supervisor ──────────────────────────────────────────────────────
   const unitState = systemctl(["is-active", UNIT]);
-  if (unitState === null) {
+  if (unitState === null || /Failed to connect to bus|No medium found/.test(unitState.err || "")) {
     record("systemd unit", true, "systemctl/user-bus unavailable — skipped (not an error)");
   } else if (unitState.out === "active") {
     record("systemd unit", true, UNIT + " = active");
@@ -170,7 +204,13 @@ async function main() {
 
   // ── 2. main MCP server ─────────────────────────────────────────────────
   const mainObj = new URL(MAIN_URL);
-  let mainOk = toolsCount(await rpc(MAIN_URL, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })) > 0;
+  const session = await internalSession(MAIN_URL.replace(/\/mcp\/?$/, ""));
+  console.log(session ? "  internal session authenticated" : "  internal login failed — protected checks skipped");
+  let mainOk = false;
+  if (session) {
+    await rpc(MAIN_URL, { jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "zc-healthcheck", version: "1" } } });
+    mainOk = toolsCount(await rpc(MAIN_URL, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })) > 0;
+  }
   if (!mainOk && FIX) {
     // The unit supervises the main server. Two escalation steps:
     //   a) unit inactive → start;  b) unit active but port dead → restart.
@@ -182,7 +222,7 @@ async function main() {
       systemctl(["restart", UNIT]);
     }
     await new Promise((r) => setTimeout(r, 6000));
-    mainOk = toolsCount(await rpc(MAIN_URL, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })) > 0;
+    if (session) mainOk = toolsCount(await rpc(MAIN_URL, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })) > 0;
     record("main server", mainOk, MAIN_URL + " → after repair: " + (mainOk ? "up" : "still down"), true);
   } else {
     record("main server", mainOk, MAIN_URL + (mainOk ? " → up" : " → UNREACHABLE"));
