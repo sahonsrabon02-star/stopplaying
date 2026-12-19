@@ -901,6 +901,35 @@ async function callProviderOnce(agentId, resolved, candidate, messages, tools, o
 // and rate-limited ones; a failure marks the provider down and moves on.
 // Counts against the caller's budget, fails closed on every missing
 // piece (no model, no provider row, no config, empty answer).
+// Media reroute: photo/document image parts must reach a model that can
+// see them. If the selected model is not mapped to the image service,
+// pick the first DB-mapped image model (service_models, seeded from
+// supports_media=1, admin rows win by priority) and serve the turn with
+// it. No mapped model anywhere: honest placeholder, never a fake read.
+function mediaRoute(resolved, candidates, messages) {
+  const mapped = candidates.filter((c) => isModelMapped(state.db, "image", c.provider, resolved.model));
+  if (mapped.length > 0) return { resolved, candidates: mapped, messages };
+  try {
+    const row = state.db.prepare(
+      "SELECT m.provider, m.name, m.api_model, m.priority FROM service_models sm " +
+      "JOIN models m ON m.provider = sm.provider AND m.name = sm.model " +
+      "JOIN providers p ON p.id = m.provider " +
+      "WHERE sm.service = 'image' AND m.enabled = 1 AND p.enabled = 1 AND (m.type IS NULL OR m.type = 'chat') " +
+      "ORDER BY m.priority ASC LIMIT 1",
+    ).get();
+    if (row) {
+      const rows = state.db.prepare(
+        "SELECT provider, name, api_model, priority FROM models WHERE name = ? AND enabled = 1",
+      ).all(row.name);
+      const cands = resolveAllProviders(rows).filter((c) => isModelMapped(state.db, "image", c.provider, row.name));
+      if (cands.length > 0) {
+        return { resolved: { ...resolved, model: row.name, apiModel: row.api_model || row.name }, candidates: cands, messages, reroutedFrom: resolved.model };
+      }
+    }
+  } catch (_) { /* no mapping tables yet: fall through to placeholder */ }
+  return { resolved, candidates, messages: candidates.length > 0 ? mediaPlaceholderMessages(messages) : messages };
+}
+
 async function callModel(agentId, messages, counter, tools, opts) {
   // Phase AQ (D-15): the per-call byte cap is enforced here, the one
   // place every provider call passes through — chat, mission, stream,
@@ -914,7 +943,7 @@ async function callModel(agentId, messages, counter, tools, opts) {
   if (counter.callsUsed >= counter.maxCalls) {
     return { ok: false, reason: "call-budget-exceeded", callsUsed: counter.callsUsed };
   }
-  const resolved = resolveAgentModel(agentId, opts && opts.modelOverride);
+  let resolved = resolveAgentModel(agentId, opts && opts.modelOverride);
   if (!resolved.ok) return { ...resolved, callsUsed: counter.callsUsed };
   const rows = state.db
     .prepare(
@@ -936,16 +965,8 @@ async function callModel(agentId, messages, counter, tools, opts) {
     resolveDefaultProviderId({ db: state.db, env: process.env }),
   );
   if (opts && opts.mediaRequired) {
-    const mapped = candidates.filter((c) => isModelMapped(state.db, "image", c.provider, resolved.model));
-    if (mapped.length > 0) {
-      candidates = mapped;
-    } else if (candidates.length > 0) {
-      // Phase AY: no image mapping — complete anyway, honestly. The
-      // media parts become text placeholders (mediaPlaceholderMessages)
-      // so the model answers about what it cannot see instead of the
-      // gateway refusing the whole turn.
-      messages = mediaPlaceholderMessages(messages);
-    }
+    const routed = mediaRoute(resolved, candidates, messages);
+    resolved = routed.resolved; candidates = routed.candidates; messages = routed.messages;
   }
   if (candidates.length === 0) {
     return { ok: false, reason: "model-not-served", agentId, callsUsed: counter.callsUsed };
@@ -1094,7 +1115,7 @@ async function callModelStream(agentId, messages, counter, tools, onToken, opts)
   if (counter.callsUsed >= counter.maxCalls) {
     return { ok: false, reason: "call-budget-exceeded", callsUsed: counter.callsUsed };
   }
-  const resolved = resolveAgentModel(agentId, opts && opts.modelOverride);
+  let resolved = resolveAgentModel(agentId, opts && opts.modelOverride);
   if (!resolved.ok) return { ...resolved, callsUsed: counter.callsUsed };
   const rows = state.db
     .prepare(
@@ -1110,16 +1131,8 @@ async function callModelStream(agentId, messages, counter, tools, onToken, opts)
     resolveDefaultProviderId({ db: state.db, env: process.env }),
   );
   if (opts && opts.mediaRequired) {
-    const mapped = candidates.filter((c) => isModelMapped(state.db, "image", c.provider, resolved.model));
-    if (mapped.length > 0) {
-      candidates = mapped;
-    } else if (candidates.length > 0) {
-      // Phase AY: no image mapping — complete anyway, honestly. The
-      // media parts become text placeholders (mediaPlaceholderMessages)
-      // so the model answers about what it cannot see instead of the
-      // gateway refusing the whole turn.
-      messages = mediaPlaceholderMessages(messages);
-    }
+    const routed = mediaRoute(resolved, candidates, messages);
+    resolved = routed.resolved; candidates = routed.candidates; messages = routed.messages;
   }
   if (candidates.length === 0) {
     return { ok: false, reason: "model-not-served", agentId, callsUsed: counter.callsUsed };

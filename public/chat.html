@@ -29,6 +29,8 @@ html, body {
   background: #e4e4e7;
   border-radius: 9999px;
 }
+html.dark { color-scheme: dark; }
+html.dark body { background: #0f0f0e; color: #f4f4f5; }
 .dark ::-webkit-scrollbar-thumb {
   background: #3f3f46;
 }
@@ -1758,7 +1760,8 @@ async function executeStreamingResponse(thread, options = {}) {
       const requestPayload = {
         model: state.config.activeModel || (usingGateway ? 'mission' : ''),
         messages: messagesPayload,
-        stream: true
+        stream: true,
+        tool_choice: 'auto'
       };
       if (usingGateway) {
         requestPayload.session_id = state.uuid || '';
