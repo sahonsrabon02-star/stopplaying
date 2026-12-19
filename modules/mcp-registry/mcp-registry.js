@@ -355,7 +355,7 @@ function createMcpRegistry(db) {
     const validated = await urlGuard.validateRemoteUrl(o.url, opts);
     if (!validated.ok) return { ok: false, error: validated.error };
     const transport = o.transport === "sse" ? "sse" : "http";
-    upsertRow({ name, transport, url: validated.url, source: "admin" });
+    upsertRow({ name, transport, url: validated.url, headers: o.headers && typeof o.headers === "object" ? o.headers : {}, source: "admin" });
     await connect(name);
     return { ok: true, servers: getStatus() };
   }

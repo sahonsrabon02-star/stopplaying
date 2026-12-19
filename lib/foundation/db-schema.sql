@@ -110,9 +110,12 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
   user_id TEXT NOT NULL,
   title TEXT NOT NULL DEFAULT '',
   model TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
   created_at INTEGER DEFAULT 0,
   updated_at INTEGER DEFAULT 0
 );
+CREATE INDEX IF NOT EXISTS idx_chat_conversations_session
+  ON chat_conversations(session_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_chat_conversations_user
   ON chat_conversations(user_id, updated_at DESC);
 CREATE TABLE IF NOT EXISTS chat_messages (
@@ -252,3 +255,18 @@ CREATE TABLE IF NOT EXISTS mcp_servers (
   created_at INTEGER DEFAULT 0,
   updated_at INTEGER DEFAULT 0
 );
+
+-- MCP call log: one row per tools/call with the model/agent identity
+-- that rode the session, so admin can see who used which tool.
+CREATE TABLE IF NOT EXISTS mcp_call_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL DEFAULT 0,
+  tool TEXT NOT NULL DEFAULT '',
+  user_id TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
+  agent_id TEXT NOT NULL DEFAULT '',
+  model TEXT NOT NULL DEFAULT '',
+  ok INTEGER NOT NULL DEFAULT 1,
+  error TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_mcp_call_log_at ON mcp_call_log(at DESC);

@@ -17,7 +17,6 @@
 "use strict";
 
 const apiTools = require("../api-tools/registry");
-const { safeCalculate } = require("../api-tools/safe-calculate");
 const { extractTextToolCalls } = require("../../external-tools/tool");
 
 const MAX_ITERATIONS_DEFAULT = 5;
@@ -237,7 +236,6 @@ module.exports = {
   MAX_ITERATIONS_DEFAULT,
   BUILTIN_TOOLS,
   parseAgentCall,
-  safeCalculate,
   createBuiltinExecutor,
   createToolLoop,
 };

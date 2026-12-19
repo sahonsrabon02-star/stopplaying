@@ -9,8 +9,8 @@
  * enforced by the same dispatcher the chat path already uses.
  *
  * Two call shapes, one loop:
- *   {tool:"dispatch_tool", args:{tool:"calculate", args:{expression:"2+2"}}}
- *   {tool:"calculate", args:{expression:"2+2"}}  (legacy compatibility)
+ *   {tool:"dispatch_tool", args:{tool:"get_time", args:{{}}}}
+ *   {tool:"get_time", args:{{}}}  (legacy compatibility)
  * Both unwrap to the same {tool, args} record, go through
  * tool-dispatcher.dispatch (validation, fail-closed) and then the same
  * executor branch. No second execution path exists.
@@ -119,8 +119,8 @@ function buildToolRegister(opts) {
 /**
  * Authentic MCP inputSchema for dispatch_tool, generated from the
  * register. `args` lists every parameter of every tool; `allOf` adds a
- * conditional required list per tool so `calculate` needs `expression`
- * only when `tool` is `calculate`.
+ * conditional required list per tool so `get_time` needs `expression`
+ * only when `tool` is `get_time`.
  */
 function buildDispatchInputSchema(register) {
   const tools = Array.isArray(register) ? register : [];

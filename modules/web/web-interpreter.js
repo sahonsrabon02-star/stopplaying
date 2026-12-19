@@ -33,7 +33,7 @@ const MAX_PROJECT_NAME = 64;
 // Phase C proved get_time/calculate are dead names (not in the tool catalog),
 // so the effective allowlist is web_search only until the catalog gains them.
 const WEB_CHAT_TOOLS = ["web_search"];
-const DOCUMENTED_WEB_CHAT_TOOLS = ["web_search", "get_time", "calculate"];
+const DOCUMENTED_WEB_CHAT_TOOLS = ["web_search", "get_time"];
 const PROJECT_NAME_RE = /^[a-z0-9][a-z0-9-_]{0,63}$/;
 const SEARCH_TRIGGERS = [
   "search the web",

@@ -37,7 +37,7 @@ const PRIVILEGED_TOOLS = Object.freeze([
   "open_browser",
 ]);
 
-const WEB_CHAT_TOOLS = Object.freeze(["web_search", "get_time", "calculate"]);
+const WEB_CHAT_TOOLS = Object.freeze(["web_search", "get_time"]);
 
 const SURFACES = Object.freeze({
   "web-chat": Object.freeze({

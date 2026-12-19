@@ -37,7 +37,6 @@ const DEFAULT_TOOLS = Object.freeze([
   "graph",
   "global_graph",
   "investigation",
-  "calculate",
   "get_time",
 ]);
 

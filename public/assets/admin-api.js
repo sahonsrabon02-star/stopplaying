@@ -191,7 +191,7 @@
       method: "POST",
       headers: headers,
       body: JSON.stringify(payload || {}),
-      signal: opt.signal || makeSignal(opt.timeout),
+      signal: opt.signal || makeSignal(opt.timeout || 180000),
     });
     const requestId = res.headers.get("x-request-id");
     if (!res.ok) {
@@ -383,6 +383,12 @@
     },
   };
 
+  const mcp = {
+    overview() { return call("/api/admin/mcp-overview"); },
+    addServer(body) { return post("/api/admin/mcp-servers", body || {}); },
+    removeServer(name) { return post("/api/mcp-remote/remove", { name: name }); },
+  };
+
   const conversations = {
     sessions() { return call("/api/admin/sessions"); },
     list() { return call("/api/admin/sessions"); },
@@ -432,6 +438,7 @@
     services: services,
     connectors: connectors,
     conversations: conversations,
+    mcp: mcp,
   };
 
   if (typeof module === "object" && module.exports) module.exports = api;

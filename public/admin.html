@@ -1283,7 +1283,7 @@ td { font-size:12.5px; line-height:1.5; }
 <circle cx="18" cy="6" r="2.5"></circle>
 <circle cx="12" cy="18" r="2.5"></circle>
 <path d="M8 7.5 10.5 15M16 7.5 13.5 15M8.5 6h7"></path>
-</svg>Providers</button><button class="nav" data-view="users"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 21a6 6 0 0 1 12 0M17 8h4m-2-2v4"></path></svg>API Users</button><button class="nav" data-ay-view="services">Service Mapping</button><button class="nav" data-ay-view="agents">Agents</button><button class="nav" data-ay-view="connectors">Connectors</button><button class="nav" data-ay-view="conversations">Conversations</button><button class="nav" data-view="runtime"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+</svg>Providers</button><button class="nav" data-view="users"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 21a6 6 0 0 1 12 0M17 8h4m-2-2v4"></path></svg>API Users</button><button class="nav" data-ay-view="services">Service Mapping</button><button class="nav" data-ay-view="agents">Agents</button><button class="nav" data-ay-view="connectors">Connectors</button><button class="nav" data-ay-view="conversations">Sessions &amp; Conversations</button><button class="nav" data-view="runtime"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
 <path d="M4 4h16v16H4zM8 8h8v8H8zM1 8h3m-3 8h3m16-8h3m-3 8h3M8 1v3m8-3v3m-8 16v3m8-3v3"></path>
 </svg>Runtime</button><button class="nav" data-view="memory"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M12 3a8 8 0 0 0-8 8v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-6a8 8 0 0 0-8-8z"></path><path d="M8 10h8M8 14h5"></path></svg>Memory &amp; Cache</button>
 </div>
@@ -1300,7 +1300,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="nav-group">
 <div class="group-label">Tools</div><button class="nav" data-view="console"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
 <path d="m4 5 6 7-6 7M12 19h8"></path>
-</svg>API Console</button><button class="nav" data-view="transport"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 5h16v14H4zM8 9l3 3-3 3m5 0h4"></path></svg>Client transports</button><button class="nav" data-view="mcp"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8"></path></svg>MCP</button><button class="nav" data-view="settings"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+</svg>API Console</button><button class="nav" data-view="transport"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 5h16v14H4zM8 9l3 3-3 3m5 0h4"></path></svg>Client transports</button><button class="nav" data-view="mcp"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h8"></path></svg>MCP</button><button class="nav" data-view="clients">Clients</button><button class="nav" data-view="settings"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
 <circle cx="12" cy="12" r="3"></circle>
 <path d="m19 13.5 2 1.5-2 3-2.5-1-2 1v2h-4v-2l-2-1-2.5 1-2-3 2-1.5v-3L2 9l2-3 2.5 1 2-1V4h4v2l2 1 2.5-1 2 3-2 1.5z"></path>
 </svg>Connection &amp; Auth</button>
@@ -1412,7 +1412,7 @@ td { font-size:12.5px; line-height:1.5; }
 
 </div><span class="tag" id="modelCountBadge">Loading…</span>
 </div>
-<div class="model-grid" id="modelsGrid"></div>
+<div class="table-wrap" style="border:0"><table><thead><tr><th>MODEL</th><th>PROVIDER</th><th>STATUS</th><th>REQUESTS</th><th style="text-align:right">ACTIONS</th></tr></thead><tbody id="modelsTable"></tbody></table></div>
 <div class="empty" id="modelsEmpty" style="display:none">
 <strong>No models match</strong>
 </div>
@@ -1479,7 +1479,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="chat-transcript" id="chatTranscript">
 <div class="chat-empty"></div>
 </div>
-<div class="chat-compose"><textarea class="field" id="chatPrompt" placeholder="Message the selected model… (Ctrl/⌘ + Enter to send)" rows="2"></textarea><button class="btn green" id="chatSend">Send</button></div>
+<div id="chatStatus" class="tag" style="margin:8px 14px 0">Ready</div><div class="chat-compose"><textarea class="field" id="chatPrompt" placeholder="Message the selected model… (Ctrl/⌘ + Enter to send)" rows="2"></textarea><button class="btn green" id="chatSend">Send</button></div>
 </div>
 </div>
 </section>
@@ -1748,7 +1748,21 @@ td { font-size:12.5px; line-height:1.5; }
 </div></div>
 <div class="panel" style="margin-top:14px"><div class="panel-head"><div class="panel-title">Register an outbound UDS provider</div></div><div class="panel-body"><pre class="mono" id="transportUdsAdmin" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111517;border:1px solid #30363a;padding:14px;border-radius:6px"></pre></div></div>
 </section>
-<section class="view" id="view-mcp"><div class="page-head"><div><h1 class="page-title">MCP tools</h1></div><button class="btn" id="mcpRefresh">↻ Refresh</button></div><div class="grid stats"><div class="panel stat"><div class="stat-label">MCP status</div><div class="stat-value" id="mcpEnabled">—</div></div><div class="panel stat"><div class="stat-label">Tool calls</div><div class="stat-value" id="mcpCalls">—</div></div><div class="panel stat"><div class="stat-label">Failed calls</div><div class="stat-value" id="mcpFailed">—</div></div></div><div class="panel"><div class="panel-head"><div class="panel-title">MCP service</div><button class="btn green" id="mcpToggle">Enable / disable</button></div><div class="table-wrap" style="border:0"><table><thead><tr><th>TOOL</th><th>CALLS</th><th>FAILED</th><th>LAST CALL</th></tr></thead><tbody id="mcpTools"></tbody></table></div></div><div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">Connected clients</div><a class="btn" href="/client" rel="noopener" target="_blank">Open /client ↗</a></div><div class="table-wrap" style="border:0"><table><thead><tr><th>CLIENT</th><th>SESSION</th><th>TRANSPORT</th><th>REQUESTS</th><th>TOOLS USED</th><th>LAST SEEN</th></tr></thead><tbody id="mcpClients"></tbody></table></div></div></section>
+<section class="view" id="view-mcp"><div class="page-head"><div><h1 class="page-title">MCP</h1></div><div style="display:flex;gap:7px"><button class="btn" id="mcpRefresh">↻ Refresh</button><button class="btn green" id="mcpAddBtn">＋ Add MCP</button></div></div>
+<div class="grid stats"><div class="panel stat"><div class="stat-label">MCP status</div><div class="stat-value" id="mcpEnabled">—</div></div><div class="panel stat"><div class="stat-label">Tools</div><div class="stat-value" id="mcpToolCount">—</div></div><div class="panel stat"><div class="stat-label">Tool calls</div><div class="stat-value" id="mcpCalls">—</div></div><div class="panel stat"><div class="stat-label">Failed calls</div><div class="stat-value" id="mcpFailed">—</div></div></div>
+<div class="panel" id="mcpAddPanel" style="display:none;margin-bottom:16px"><div class="panel-head"><div class="panel-title">Add MCP server</div></div><div class="panel-body"><div class="form-grid">
+<div class="form-row"><label>NAME</label><input class="field" id="mcpAddName" placeholder="context7"></div>
+<div class="form-row"><label>TRANSPORT</label><select class="field" id="mcpAddTransport"><option value="http">HTTP</option><option value="sse">SSE</option></select></div>
+<div class="form-row full"><label>URL</label><input class="field mono" id="mcpAddUrl" placeholder="https://example.com/mcp"></div>
+<div class="form-row full"><label>TOKEN (OPTIONAL)</label><input class="field" id="mcpAddToken" type="password" autocomplete="off"></div>
+<div class="form-row full"><button class="btn green" id="mcpAddSave">Save MCP</button></div>
+</div></div></div>
+<div class="panel"><div class="panel-head"><div class="panel-title">Tools</div><span class="tag" id="mcpToolBadge">—</span></div><div class="table-wrap" style="border:0"><table><thead><tr><th>TOOL</th><th>CALLS</th><th>FAILED</th><th>LAST CALL</th></tr></thead><tbody id="mcpTools"></tbody></table></div></div>
+<div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">MCP servers</div></div><div class="table-wrap" style="border:0"><table><thead><tr><th>SERVER</th><th>TRANSPORT</th><th>STATUS</th><th>TOOLS</th><th>LAST SEEN</th><th style="text-align:right">ACTION</th></tr></thead><tbody id="mcpServers"></tbody></table></div></div>
+<div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">MCP logs</div></div><div class="table-wrap" style="border:0"><table><thead><tr><th>TIME</th><th>TOOL</th><th>USER</th><th>AGENT</th><th>MODEL</th><th>SESSION</th><th>STATUS</th></tr></thead><tbody id="mcpLogs"></tbody></table></div></div>
+</section>
+<section class="view" id="view-clients"><div class="page-head"><div><h1 class="page-title">Clients</h1></div><button class="btn" id="clientsRefresh">↻ Refresh</button></div>
+<div class="panel"><div class="panel-head"><div class="panel-title">Connected MCP clients</div><span class="tag" id="clientsCount">—</span></div><div class="table-wrap" style="border:0"><table><thead><tr><th>CLIENT</th><th>USER</th><th>SESSION</th><th>TRANSPORT</th><th>HANDSHAKE</th><th>REQUESTS</th><th>TOOLS USED</th><th>LAST SEEN</th></tr></thead><tbody id="mcpClients"></tbody></table></div></div></section>
 <section class="view" id="view-settings">
 <div class="page-head">
 <div>
@@ -2084,25 +2098,25 @@ td { font-size:12.5px; line-height:1.5; }
         }
 
         async function loadMcp() {
-            try {
-                const body = await ZCAdmin.mcpConfig();
-                state.mcp = { enabled: true, calls: 0, failed: 0, tools: (body.tools || []).map(t => ({tool_name: t, calls: 0, failed: 0, last_call: null})), sessions: (body.servers || []).map(s => ({client: {name: s.name || '', transport: s.transport || '', status: s.status || '', tools: s.tools || 0}, transport: s.transport || '', status: s.status || ''})) };
-            } catch (e) { state.mcp = {enabled: false, calls: 0, failed: 0, tools: [], sessions: []}; }
+            const body = await ZCAdmin.mcp.overview();
+            state.mcp = body;
             renderMcp();
         }
         function renderMcp() {
             const data = state.mcp; if (!data) return;
             $('#mcpEnabled').innerHTML = data.enabled ? '<span class="tag green"><span class="dot"></span> Enabled</span>' : '<span class="tag red">Disabled</span>';
+            $('#mcpToolCount').textContent = num(data.toolCount);
+            $('#mcpToolBadge').textContent = num(data.toolCount) + ' tools';
             $('#mcpCalls').textContent = num(data.calls);
             $('#mcpFailed').textContent = num(data.failed);
-            $('#mcpTools').innerHTML = (data.tools || []).map(t => `<tr><td class="mono">${esc(t.tool_name)}</td><td class="mono">${num(t.calls)}</td><td class="mono">${num(t.failed)}</td><td>${t.last_call ? esc(new Date(t.last_call).toLocaleString()) : '<span class="muted">—</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No tools registered</td></tr>';
-            const rows = data.sessions || [];
-            $('#mcpClients').innerHTML = rows.map(s => `<tr><td>${s.client ? esc(s.client.name) + '<div class="item-sub mono">' + esc(s.client.version || '') + '</div>' : '<span class="muted">anonymous</span>'}${s.implicit ? ' <span class="tag">implicit</span>' : ''}</td><td class="mono">${esc((s.id || '').slice(0, 8))}</td><td>${esc(s.transport)}<div class="item-sub mono">${esc(s.protocol)}</div></td><td class="mono">${num(s.requests)}</td><td>${(s.tools_used || []).map(u => `<span class="tag">${esc(u.name)} ×${u.calls}</span>`).join(' ') || '<span class="muted">—</span>'}</td><td>${esc(new Date(s.last_seen).toLocaleString())}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No client connected yet</td></tr>';
+            $('#mcpTools').innerHTML = (data.tools || []).map(t => `<tr><td class="mono">${esc(t.name)}</td><td class="mono">${num(t.calls)}</td><td class="mono">${num(t.failed)}</td><td>${esc(fmtDate(t.lastAt))}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No tools registered</td></tr>';
+            $('#mcpServers').innerHTML = (data.servers || []).map(sv => `<tr><td class="mono">${esc(sv.name)}</td><td>${esc(sv.transport)}</td><td><span class="tag ${sv.status==='connected'?'green':sv.status==='error'?'red':'amber'}">${esc(sv.status)}</span></td><td class="mono">${num(sv.tools)}</td><td>${esc(fmtDate(sv.lastSeen))}</td><td><div class="row-actions" style="justify-content:flex-end"><button class="btn small danger" data-mcp-remove="${esc(sv.name)}">Remove</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No MCP server stored</td></tr>';
+            $$('[data-mcp-remove]').forEach(b => b.onclick = async () => { if (!confirm('Remove MCP ' + b.dataset.mcpRemove + '?')) return; try { await ZCAdmin.mcp.removeServer(b.dataset.mcpRemove); toast('MCP removed'); await loadMcp(); } catch(e) { toast(e.message); } });
+            $('#mcpLogs').innerHTML = (data.logs || []).map(r => `<tr><td>${esc(fmtDate(r.at))}</td><td class="mono">${esc(r.tool)}</td><td>${esc(r.userName || r.userId || '—')}</td><td class="mono">${esc(r.agentId || '—')}</td><td class="mono">${esc(r.model || '—')}</td><td class="mono">${esc(String(r.sessionId || '—').slice(0,8))}</td><td><span class="tag ${r.ok?'green':'red'}">${r.ok?'OK':'Failed'}</span></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No MCP calls yet</td></tr>';
+            const rows = data.clients || [];
+            $('#clientsCount').textContent = rows.length + ' connected';
+            $('#mcpClients').innerHTML = rows.map(c => `<tr><td>${esc(c.clientName)}${c.clientVersion ? '<div class="item-sub mono">' + esc(c.clientVersion) + '</div>' : ''}</td><td>${esc(c.userName || c.userId || '—')}</td><td class="mono">${esc(String(c.sessionId || '').slice(0,8))}</td><td>${esc(c.transport)}</td><td><span class="tag green">${esc(c.handshake)}</span><div class="item-sub">${esc(fmtDate(c.handshakeAt))}</div></td><td class="mono">${num(c.requests)}</td><td>${(c.toolsUsed || []).map(u => `<span class="tag">${esc(u.name)} ×${u.calls}</span>`).join(' ') || '<span class="muted">—</span>'}</td><td>${esc(fmtDate(c.lastSeen))}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No client connected yet</td></tr>';
         }
-        async function toggleMcp() {
-            toast('MCP enable/disable is not available on this gateway — servers are configured via EXTERNAL_MCP_CONFIG / EXTERNAL_MCP_URLS.');
-        }
-
         async function refreshAll(silent = false) {
             const jobs = [loadSystem, loadProviders, loadModels, loadRequests, loadSessions, loadMetrics, loadModelStats, loadMcp];
             const results = await Promise.allSettled(jobs.map(fn => fn()));
@@ -2170,6 +2184,7 @@ td { font-size:12.5px; line-height:1.5; }
         });
 
         // ------------------------------------------------------------- render ---
+        function fmtDate(v) { if (!v) return '—'; const d = new Date(v); return isNaN(d.getTime()) ? '—' : d.toLocaleString(); }
         function go(view) {
             $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + view));
             $$('.nav').forEach(x => x.classList.toggle('active', x.dataset.view === view || x.dataset.ayView === view));
@@ -2185,17 +2200,24 @@ td { font-size:12.5px; line-height:1.5; }
             if (view === 'chat') populateChatModels();
             if (view === 'metrics') renderMetrics();
             if (view === 'dashboard') renderDashboard();
-            if (view === 'mcp') loadMcp().catch(e => toast('MCP failed: ' + e.message));
+            if (view === 'mcp' || view === 'clients') loadMcp().catch(e => toast('MCP failed: ' + e.message));
         }
         $$('[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
         $$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
         $('#mcpRefresh')?.addEventListener('click', () => loadMcp().then(() => toast('MCP refreshed')).catch(e => toast('MCP failed: ' + e.message)));
-        $('#mcpToggle')?.addEventListener('click', toggleMcp);
+        $('#clientsRefresh')?.addEventListener('click', () => loadMcp().then(() => toast('Clients refreshed')).catch(e => toast(e.message)));
+        $('#mcpAddBtn')?.addEventListener('click', () => { const el = $('#mcpAddPanel'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; });
+        $('#mcpAddSave')?.addEventListener('click', async () => {
+            try {
+                await ZCAdmin.mcp.addServer({ name: $('#mcpAddName').value.trim(), url: $('#mcpAddUrl').value.trim(), transport: $('#mcpAddTransport').value, token: $('#mcpAddToken').value.trim() });
+                toast('MCP saved'); $('#mcpAddPanel').style.display = 'none'; await loadMcp();
+            } catch (e) { toast('Add MCP failed: ' + e.message); }
+        });
 
         function renderModels() {
             const q = ($('#modelSearch')?.value || '').toLowerCase(), pf = $('#modelProviderFilter')?.value || 'all', sf = $('#modelStatusFilter')?.value || 'all';
             const list = models.filter(m => (m.id + ' ' + m.provider + ' ' + m.caps.join(' ')).toLowerCase().includes(q) && (pf === 'all' || m.providerId === pf) && (sf === 'all' || (sf === 'enabled' ? m.enabled : !m.enabled)));
-            $('#modelsGrid').innerHTML = list.map(m => { const usage=m.usage||{}; return `<article class="model-card"><div class="model-card-head"><div><div class="model-card-name">${esc(m.id)}</div><div class="model-card-meta">${esc(m.provider)} · ${esc(m.kind)}</div></div><span class="tag ${m.enabled && m.providerEnabled ? 'green' : 'red'}">${m.enabled && m.providerEnabled ? (loaded.has(m.id) ? 'Loaded' : 'Enabled') : 'Disabled'}</span></div><div class="model-card-tags">${m.caps.map(c => `<span class="tag">${esc(c)}</span>`).join(' ')}</div><div class="model-card-stats"><div class="model-card-stat"><span>Context window</span><strong>${esc(ctxLabel(m.contextLength))}</strong></div><div class="model-card-stat"><span>Total requests</span><strong>${num(usage.requests)}</strong></div><div class="model-card-stat"><span>Tokens used</span><strong>${num(usage.tokens)}</strong></div><div class="model-card-stat"><span>Provider ID</span><strong class="mono">${esc(m.providerId)}</strong></div></div><div class="model-card-actions"><button class="btn" data-model-detail="${esc(m.id)}">Inspect</button><button class="btn ${m.enabled?'danger':'softgreen'}" data-model-enabled="${esc(m.id)}">${m.enabled?'Turn off':'Turn on'}</button><button class="btn ${loaded.has(m.id) ? 'danger' : 'softgreen'}" data-model-toggle="${esc(m.id)}">${loaded.has(m.id) ? 'Unload' : 'Load'}</button><button class="btn" data-model-chat="${esc(m.id)}" ${m.enabled?'':'disabled'}>Test chat</button></div></article>` }).join('');
+            $('#modelsTable').innerHTML = list.map(m => { const usage=m.usage||{}; const on=m.enabled && m.providerEnabled; return `<tr><td><div class="item-name mono">${esc(m.id)}</div></td><td>${esc(m.provider)}</td><td><span class="tag ${on?'green':'red'}">${on?(loaded.has(m.id)?'Loaded':'Enabled'):'Disabled'}</span></td><td class="mono">${num(usage.requests)}</td><td><div class="row-actions" style="justify-content:flex-end"><button class="btn small" data-model-detail="${esc(m.id)}">Inspect</button><button class="btn small" data-model-chat="${esc(m.id)}" ${m.enabled?'':'disabled'}>Playground</button><button class="btn small ${m.enabled?'danger':'softgreen'}" data-model-enabled="${esc(m.id)}">${m.enabled?'Turn off':'Turn on'}</button></div></td></tr>` }).join('') || '<tr><td colspan="5" class="muted">No models match</td></tr>';
             $('#modelCount').textContent = list.length + ' model' + (list.length === 1 ? '' : 's'); $('#modelCountBadge').textContent = list.length + ' shown'; $('#modelsEmpty').style.display = list.length ? 'none' : 'block';
             const filter=$('#modelProviderFilter'), current=filter.value; filter.innerHTML='<option value="all">All providers</option>'+providers.map(p=>`<option value="${esc(p.id)}">${esc(p.id)}</option>`).join(''); if ([...filter.options].some(o=>o.value===current)) filter.value=current;
             $$('[data-model-detail]').forEach(b=>b.onclick=()=>modelDetail(b.dataset.modelDetail)); $$('[data-model-toggle]').forEach(b=>b.onclick=()=>toggleModel(b.dataset.modelToggle)); $$('[data-model-enabled]').forEach(b=>b.onclick=()=>toggleCatalogModel(b.dataset.modelEnabled)); $$('[data-model-chat]').forEach(b=>b.onclick=()=>{go('chat');$('#chatModel').value=b.dataset.modelChat;$('#chatPrompt').focus()});
@@ -2731,17 +2753,18 @@ td { font-size:12.5px; line-height:1.5; }
         function renderModels() {
             const q = ($('#modelSearch')?.value || '').toLowerCase(), pf = $('#modelProviderFilter')?.value || 'all', sf = $('#modelStatusFilter')?.value || 'all';
             const list = models.filter(m => (m.id + ' ' + m.provider + ' ' + (m.alias || '')).toLowerCase().includes(q) && (pf === 'all' || m.providerId === pf) && (sf === 'all' || (sf === 'enabled' ? m.enabled : !m.enabled)));
-            $('#modelsGrid').innerHTML = list.map(m =>
-                '<article class="model-card"><div class="model-card-head"><div>' +
-                '<div class="model-card-name">' + esc(m.alias || m.id) + '</div>' +
-                '<div class="model-card-meta">' + esc(m.provider) + ' · ' + esc(m.name) + '</div></div>' +
-                '<span class="tag ' + (m.enabled && m.providerEnabled ? 'green' : 'red') + '">' +
-                (m.enabled && m.providerEnabled ? 'Enabled' : 'Disabled') + '</span></div>' +
-                '<div class="model-card-actions">' +
-                '<button class="btn" data-model-test="' + esc(m.id) + '">Test</button>' +
-                '<button class="btn" data-model-playground="' + esc(m.id) + '">Playground</button>' +
-                '<button class="btn ' + (m.enabled ? 'danger' : 'softgreen') + '" data-model-enabled="' + esc(m.id) + '">' + (m.enabled ? 'Turn off' : 'Turn on') + '</button>' +
-                '</div><div class="item-sub" id="ay-test-' + esc(m.id.replace(/[^a-zA-Z0-9_-]/g, '_')) + '"></div></article>').join('');
+            $('#modelsTable').innerHTML = list.map(m => {
+                const on = m.enabled && m.providerEnabled;
+                return '<tr><td><div class="item-name mono">' + esc(m.alias || m.id) + '</div><div class="item-sub mono">' + esc(m.name) + '</div><div class="item-sub" id="ay-test-' + esc(m.id.replace(/[^a-zA-Z0-9_-]/g, '_')) + '"></div></td>' +
+                '<td>' + esc(m.provider) + '</td>' +
+                '<td><span class="tag ' + (on ? 'green' : 'red') + '">' + (on ? 'Enabled' : 'Disabled') + '</span></td>' +
+                '<td class="mono">' + num((m.usage || {}).requests) + '</td>' +
+                '<td><div class="row-actions" style="justify-content:flex-end">' +
+                '<button class="btn small" data-model-test="' + esc(m.id) + '">Test</button>' +
+                '<button class="btn small" data-model-playground="' + esc(m.id) + '">Playground</button>' +
+                '<button class="btn small ' + (m.enabled ? 'danger' : 'softgreen') + '" data-model-enabled="' + esc(m.id) + '">' + (m.enabled ? 'Turn off' : 'Turn on') + '</button>' +
+                '</div></td></tr>';
+            }).join('') || '<tr><td colspan="5" class="muted">No models match</td></tr>';
             $('#modelCount').textContent = list.length + ' model' + (list.length === 1 ? '' : 's');
             $('#modelCountBadge').textContent = list.length + ' shown';
             $('#modelsEmpty').style.display = list.length ? 'none' : 'block';
@@ -2751,8 +2774,10 @@ td { font-size:12.5px; line-height:1.5; }
             $$('[data-model-enabled]').forEach(b => b.onclick = () => toggleCatalogModel(b.dataset.modelEnabled));
             $$('[data-model-test]').forEach(b => b.onclick = () => ayTestModel(b.dataset.modelTest));
             $$('[data-model-playground]').forEach(b => b.onclick = () => {
-                const m = models.find(x => x.id === b.dataset.modelPlayground);
-                window.location.href = m && m.alias ? '/chat?model=' + encodeURIComponent(m.alias) : '/chat';
+                go('chat');
+                const sel = $('#chatModel');
+                if (sel && [...sel.options].some(o => o.value === b.dataset.modelPlayground)) sel.value = b.dataset.modelPlayground;
+                $('#chatPrompt').focus();
             });
         }
         async function ayTestModel(id) {
@@ -2819,125 +2844,101 @@ td { font-size:12.5px; line-height:1.5; }
             } catch (e) { toast('Sync failed: ' + e.message); }
         };
 
-        // Service Mapping: multi-select provider models per service
-        // (smart-route-group style: many providers, many models).
+        // Service Mapping: audio / video / image as a clean list table.
         let ayCatalogue = [];
         async function ayLoadCatalogue() {
             const body = await ZCAdmin.models.providerModels();
             ayCatalogue = body.providers || [];
             return ayCatalogue;
         }
+        function ayModelOptions(selected) {
+            return ayCatalogue.flatMap(pr => (pr.models || []).filter(m => pr.enabled && m.enabled).map(m => {
+                const key = pr.id + '::' + m.model;
+                return '<option value="' + esc(key) + '"' + (key === selected ? ' selected' : '') + '>' + esc(pr.id) + ' / ' + esc(m.alias || m.model) + '</option>';
+            })).join('');
+        }
         async function loadAyServices() {
-            const box = $('#ayServicesBox');
-            if (!box) return;
-            box.innerHTML = '<div class="panel"><div class="panel-body loading-state">Loading service mappings…</div></div>';
+            const box = $('#ayServicesBox'); if (!box) return;
+            box.innerHTML = '<div class="panel"><div class="panel-body loading-state">Loading…</div></div>';
             try {
                 const [catalogue, svc] = await Promise.all([ayLoadCatalogue(), ZCAdmin.services.list()]);
-                const services = svc.services || [];
-                if (!services.length) {
-                    box.innerHTML = '<div class="panel"><div class="empty">No services returned</div></div>';
-                    return;
-                }
-
-                box.innerHTML = services.map(svcRow => {
-                    const mapped = new Set((svcRow.models || []).map(m => m.provider + '::' + m.model));
-                    const providerGroups = catalogue.map(pr => {
-                        const modelRows = (pr.models || []).map(m => {
-                            const key = m.provider + '::' + m.model;
-                            const checked = mapped.has(key);
-                            const disabled = !pr.enabled || !m.enabled;
-                            return '<label class="service-model' + (disabled ? ' is-disabled' : '') + '">' +
-                                '<input type="checkbox" data-ay-service-model="' + esc(svcRow.service) + '" value="' + esc(key) + '"' +
-                                (checked ? ' checked' : '') + '>' +
-                                '<span class="service-model-copy"><strong>' + esc(m.alias || m.model) + '</strong>' +
-                                '<small class="mono">' + esc(m.model) + '</small></span>' +
-                                (disabled ? '<span class="tag amber">Disabled</span>' : '') +
-                                '</label>';
-                        }).join('');
-
-                        return '<section class="service-provider">' +
-                            '<div class="service-provider-head"><strong>' + esc(pr.id) + '</strong>' +
-                            '<span class="tag ' + (pr.enabled ? 'green' : 'amber') + '">' + (pr.enabled ? 'Enabled' : 'Disabled') + '</span></div>' +
-                            (modelRows || '<div class="service-provider-empty">No models</div>') +
-                            '</section>';
-                    }).join('');
-
-                    const mappedSummary = (svcRow.models || []).map(m =>
-                        '<span class="tag green">' + esc(m.provider) + ' / ' + esc(m.alias || m.model) + '</span>'
-                    ).join('') || '<span class="muted">—</span>';
-
-                    return '<article class="panel service-card">' +
-                        '<div class="panel-head service-card-head"><div class="service-card-heading">' +
-                        '<div class="panel-title">' + esc(svcRow.service) + '</div>' +
-                        '<div class="service-mapped-count">' + mapped.size + ' mapped</div></div>' +
-                        '<button class="btn green small" data-ay-service-save="' + esc(svcRow.service) + '">Save mapping</button></div>' +
-                        '<div class="panel-body">' +
-                        '<div class="service-current"><div class="pill-row">' + mappedSummary + '</div></div>' +
-                        '' +
-                        '<div class="service-provider-grid">' + (providerGroups || '<div class="empty">No provider models</div>') + '</div>' +
-                        '</div></article>';
-                }).join('');
-
-                $$('[data-ay-service-save]').forEach(b => {
-                    b.onclick = () => aySaveService(b.dataset.ayServiceSave, services);
+                const order = ['audio', 'video', 'image'];
+                const services = order.map(name => (svc.services || []).find(x => x.service === name) || { service: name, models: [] });
+                box.innerHTML = '<div class="panel"><div class="table-wrap" style="border:0"><table><thead><tr><th>SERVICE</th><th>MAPPED MODELS</th><th>MODEL</th><th style="text-align:right">ACTIONS</th></tr></thead><tbody>' +
+                    services.map(sv => {
+                        const mapped = (sv.models || []).map(m =>
+                            '<span class="tag green">' + esc(m.provider) + ' / ' + esc(m.alias || m.model) +
+                            ' <button class="tag-x" title="Remove" data-ay-unmap="' + esc(sv.service) + '|' + esc(m.provider) + '|' + esc(m.model) + '">×</button></span>').join(' ') || '<span class="muted">—</span>';
+                        return '<tr><td><div class="item-name">' + esc(sv.service) + '</div><div class="item-sub">' + (sv.models || []).length + ' mapped</div></td>' +
+                            '<td><div class="pill-row">' + mapped + '</div></td>' +
+                            '<td><select class="field" id="ay-svc-model-' + esc(sv.service) + '" disabled>' + ayModelOptions() + '</select></td>' +
+                            '<td><div class="row-actions" style="justify-content:flex-end">' +
+                            '<button class="btn small" data-ay-svc-edit="' + esc(sv.service) + '">Edit</button>' +
+                            '<button class="btn small green" data-ay-svc-save="' + esc(sv.service) + '">Save</button></div></td></tr>';
+                    }).join('') + '</tbody></table></div></div>';
+                $$('[data-ay-svc-edit]').forEach(b => b.onclick = () => {
+                    const sel = document.getElementById('ay-svc-model-' + b.dataset.aySvcEdit);
+                    if (sel) { sel.disabled = false; sel.focus(); }
+                });
+                $$('[data-ay-svc-save]').forEach(b => b.onclick = async () => {
+                    const sel = document.getElementById('ay-svc-model-' + b.dataset.aySvcSave);
+                    if (!sel || !sel.value) { toast('Select a model first'); return; }
+                    const [provider, model] = sel.value.split('::');
+                    try {
+                        await ZCAdmin.services.map(b.dataset.aySvcSave, provider, model);
+                        toast(b.dataset.aySvcSave + ' mapping saved');
+                        await loadAyServices();
+                    } catch (e) { toast('Mapping failed: ' + e.message); }
+                });
+                $$('[data-ay-unmap]').forEach(b => b.onclick = async () => {
+                    const [service, provider, model] = b.dataset.ayUnmap.split('|');
+                    try { await ZCAdmin.services.unmap(service, provider, model); toast('Mapping removed'); await loadAyServices(); }
+                    catch (e) { toast(e.message); }
                 });
             } catch (e) {
                 box.innerHTML = '<div class="panel"><div class="notice">Could not load service mappings: ' + esc(e.message) + '</div></div>';
             }
         }
-        async function aySaveService(service, services) {
-            const current = new Set(((services.find(x => x.service === service) || {}).models || []).map(m => m.provider + '::' + m.model));
-            const wanted = new Set($$('[data-ay-service-model]').filter(i => i.dataset.ayServiceModel === service && i.checked).map(i => i.value));
-            try {
-                for (const key of wanted) {
-                    if (!current.has(key)) {
-                        const [provider, model] = key.split('::');
-                        await ZCAdmin.services.map(service, provider, model);
-                    }
-                }
-                for (const key of current) {
-                    if (!wanted.has(key)) {
-                        const [provider, model] = key.split('::');
-                        await ZCAdmin.services.unmap(service, provider, model);
-                    }
-                }
-                toast(service + ' mapping saved');
-                await loadAyServices();
-            } catch (e) { toast('Mapping failed: ' + e.message); }
-        }
 
-        // Agents: map any agent to a specific provider model (DB write).
+        // Agents: persona, metrics and model mapping in one list.
         async function loadAyAgents() {
             const box = $('#ayAgentsBox'); if (!box) return;
             box.innerHTML = 'Loading…';
             try {
                 const [catalogue, body] = await Promise.all([ayLoadCatalogue(), ZCAdmin.agents.list()]);
-                const options = catalogue.flatMap(pr => (pr.models || []).map(m =>
-                    '<option value="' + esc(m.model) + '">' + esc(pr.id) + ' / ' + esc(m.alias || m.model) + ' (' + esc(m.model) + ')</option>')).join('');
-                box.innerHTML = '<div class="table-wrap" style="border:0"><table><thead><tr><th>AGENT</th><th>ALIAS</th><th>CURRENT MODEL</th><th>MAP TO MODEL</th><th>ACTION</th></tr></thead><tbody>' +
-                    (body.agents || []).map(a =>
-                        '<tr><td><div class="item-name">' + esc(a.name || a.id) + '</div></td>' +
-                        '<td>' + esc(a.alias || '—') + '</td><td class="mono">' + esc(a.model || '—') + '</td>' +
-                        '<td><select class="field" id="ay-agent-model-' + esc(a.id) + '">' + options + '</select></td>' +
-                        '<td><button class="btn small green" data-ay-agent-save="' + esc(a.id) + '">Save</button></td></tr>').join('') +
-                    '</tbody></table></div>';
-                for (const a of body.agents || []) {
-                    const sel = document.getElementById('ay-agent-model-' + a.id);
-                    if (sel && [...sel.options].some(o => o.value === a.model)) sel.value = a.model;
-                }
+                const agents = body.agents || [];
+                box.innerHTML = '<div class="table-wrap" style="border:0"><table><thead><tr><th>AGENT</th><th>PERSONA</th><th>CALLS</th><th>ERRORS</th><th>LAST CALL</th><th>MODEL</th><th style="text-align:right">ACTIONS</th></tr></thead><tbody>' +
+                    agents.map(a => {
+                        const selected = a.provider && a.model ? a.provider + '::' + a.model : '';
+                        return '<tr><td><div class="item-name">' + esc(a.name || a.id) + '</div><div class="item-sub mono">' + esc(a.id) + (a.alias ? ' · ' + esc(a.alias) : '') + '</div></td>' +
+                        '<td style="max-width:280px"><div class="item-sub" style="white-space:normal">' + esc(String(a.persona || '—').slice(0, 140)) + '</div></td>' +
+                        '<td class="mono">' + num(a.calls) + '</td><td class="mono">' + num(a.errors) + '</td><td>' + esc(fmtDate(a.lastAt)) + '</td>' +
+                        '<td><select class="field" id="ay-agent-model-' + esc(a.id) + '">' + ayModelOptions(selected) + '</select><div class="item-sub mono">' + esc(a.model || '—') + '</div></td>' +
+                        '<td><div class="row-actions" style="justify-content:flex-end"><button class="btn small" data-ay-agent-persona="' + esc(a.id) + '">Persona</button>' +
+                        '<button class="btn small green" data-ay-agent-save="' + esc(a.id) + '">Save</button></div></td></tr>';
+                    }).join('') + '</tbody></table></div>';
                 $$('[data-ay-agent-save]').forEach(b => b.onclick = async () => {
                     const sel = document.getElementById('ay-agent-model-' + b.dataset.ayAgentSave);
+                    const [provider, model] = String(sel.value || '').split('::');
                     try {
-                        await ZCAdmin.agents.save({ id: b.dataset.ayAgentSave, model: sel.value });
-                        toast('Agent model saved — next chat uses it');
+                        await ZCAdmin.agents.save({ id: b.dataset.ayAgentSave, provider, model });
+                        toast('Agent model saved');
                         await loadAyAgents();
                     } catch (e) { toast('Agent save failed: ' + e.message); }
+                });
+                $$('[data-ay-agent-persona]').forEach(b => b.onclick = () => {
+                    const a = agents.find(x => x.id === b.dataset.ayAgentPersona); if (!a) return;
+                    openModal('Persona — ' + (a.name || a.id),
+                        '<div class="form-row"><label>PERSONA</label><textarea class="field" id="ayPersonaText" rows="12">' + esc(a.persona || '') + '</textarea></div>',
+                        [{ label: 'Save persona', cls: 'green', fn: async () => {
+                            try { await ZCAdmin.agents.save({ id: a.id, persona: $('#ayPersonaText').value }); closeModal(); toast('Persona saved'); await loadAyAgents(); }
+                            catch (e) { toast(e.message); }
+                        } }]);
                 });
             } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
         }
 
-        // Connectors: status, connect/disconnect, who uses which. Credential
-        // fields come from the API catalog (lib/connectors/registry.js).
+        // Connectors: list first, Add Connector opens a dropdown form.
         function connectorFields(name) {
             const def = connectorCatalog.find(c => c.name === name);
             return def && Array.isArray(def.credentialFields) ? def.credentialFields : [];
@@ -2946,98 +2947,110 @@ td { font-size:12.5px; line-height:1.5; }
             const box = $('#ayConnectorsBox'); if (!box) return;
             box.innerHTML = 'Loading…';
             try {
-                const [list, usage] = await Promise.all([
-                    ZCAdmin.connectors.list(), ZCAdmin.connectors.usage(),
-                ]);
+                const [list, usage] = await Promise.all([ZCAdmin.connectors.list(), ZCAdmin.connectors.usage()]);
                 connectorCatalog = list.catalog || [];
-                const cards = (list.connectors || []).map(c => {
-                    const fields = connectorFields(c.name);
-                    return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
-                        '<div class="panel-title">' + esc(c.name) + ' <span class="tag ' + (c.connected ? 'green' : 'red') + '">' + (c.connected ? 'Connected' : 'Not connected') + '</span></div></div>' +
-                        (c.connected ? '<button class="btn small danger" data-ay-conn-disconnect="' + esc(c.name) + '">Disconnect</button>' : '') +
-                        '</div><div class="panel-body"><div class="form-grid">' +
-                        fields.map(f => '<div class="form-row"><label>' + esc(f) + '</label><input class="field" type="password" autocomplete="off" id="ay-conn-' + esc(c.name) + '-' + esc(f) + '"></div>').join('') +
-                        '</div><button class="btn green small" data-ay-conn-connect="' + esc(c.name) + '">Connect</button></div></div>';
-                }).join('');
+                const rows = (list.connectors || []).map(c =>
+                    '<tr><td><div class="item-name">' + esc(c.name) + '</div></td>' +
+                    '<td><span class="tag ' + (c.connected ? 'green' : 'red') + '">' + (c.connected ? 'Connected' : 'Not connected') + '</span></td>' +
+                    '<td><div class="row-actions" style="justify-content:flex-end">' +
+                    (c.connected ? '<button class="btn small danger" data-ay-conn-disconnect="' + esc(c.name) + '">Disconnect</button>' : '') +
+                    '</div></td></tr>').join('') || '<tr><td colspan="3" class="muted">No connectors</td></tr>';
                 const usageRows = (usage.usage || []).map(u =>
                     '<tr><td>' + esc(u.connector) + '</td><td>' + esc(u.scope) + '</td><td>' +
                     esc(u.userName || '') + (u.userEmail ? ' (' + esc(u.userEmail) + ')' : '') + '</td><td>' +
-                    (u.connected ? 'Connected' : 'Not connected') + '</td><td>' +
-                    (u.updatedAt ? esc(new Date(u.updatedAt).toLocaleString()) : '—') + '</td></tr>').join('') ||
+                    (u.connected ? 'Connected' : 'Not connected') + '</td><td>' + esc(fmtDate(u.updatedAt)) + '</td></tr>').join('') ||
                     '<tr><td colspan="5" class="muted">No connector configs yet</td></tr>';
-                const auditRows = (usage.audit || []).map(a =>
-                    '<tr><td>' + esc(a.connector) + '</td><td>' + esc(a.userId || 'admin') + '</td><td>' + esc(String(a.calls)) + '</td><td>' +
-                    (a.lastAt ? esc(new Date(a.lastAt).toLocaleString()) : '—') + '</td></tr>').join('') ||
-                    '<tr><td colspan="4" class="muted">No connector calls yet</td></tr>';
-                box.innerHTML = cards +
-                    '<div class="panel"><div class="panel-head"><div class="panel-title">Who uses which connector</div></div>' +
-                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONNECTOR</th><th>SCOPE</th><th>USER</th><th>STATUS</th><th>UPDATED</th></tr></thead><tbody>' + usageRows + '</tbody></table></div>' +
-                    '<div class="panel-head"><div class="panel-title">Call audit (counts only)</div></div>' +
-                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONNECTOR</th><th>USER ID</th><th>CALLS</th><th>LAST</th></tr></thead><tbody>' + auditRows + '</tbody></table></div></div>';
-                $$('[data-ay-conn-connect]').forEach(b => b.onclick = async () => {
-                    const name = b.dataset.ayConnConnect;
+                box.innerHTML =
+                    '<div class="panel"><div class="panel-head"><div class="panel-title">Connectors</div><button class="btn green small" id="ayConnAddBtn">＋ Add Connector</button></div>' +
+                    '<div class="panel-body" id="ayConnAddPanel" style="display:none"><div class="form-grid">' +
+                    '<div class="form-row"><label>CONNECTOR</label><select class="field" id="ayConnSelect">' +
+                    connectorCatalog.map(c => '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>').join('') + '</select></div>' +
+                    '<div id="ayConnFields" style="display:contents"></div>' +
+                    '<div class="form-row full"><button class="btn green" id="ayConnConnect">Connect</button></div>' +
+                    '</div></div>' +
+                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONNECTOR</th><th>STATUS</th><th style="text-align:right">ACTION</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+                    '<div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">Who uses which connector</div></div>' +
+                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONNECTOR</th><th>SCOPE</th><th>USER</th><th>STATUS</th><th>UPDATED</th></tr></thead><tbody>' + usageRows + '</tbody></table></div></div>';
+                const paintFields = () => {
+                    const name = $('#ayConnSelect').value;
+                    $('#ayConnFields').innerHTML = connectorFields(name).map(f =>
+                        '<div class="form-row"><label>' + esc(f) + '</label><input class="field" type="password" autocomplete="off" id="ay-conn-field-' + esc(f) + '"></div>').join('');
+                };
+                $('#ayConnAddBtn').onclick = () => { const el = $('#ayConnAddPanel'); el.style.display = el.style.display === 'none' ? 'block' : 'none'; paintFields(); };
+                $('#ayConnSelect').onchange = paintFields;
+                $('#ayConnConnect').onclick = async () => {
+                    const name = $('#ayConnSelect').value;
                     const credentials = {};
                     for (const f of connectorFields(name)) {
-                        const el = document.getElementById('ay-conn-' + name + '-' + f);
+                        const el = document.getElementById('ay-conn-field-' + f);
                         if (el && el.value.trim()) credentials[f] = el.value.trim();
                     }
-                    try {
-                        await ZCAdmin.connectors.connect(name, credentials);
-                        toast(name + ' connected');
-                        await loadAyConnectors();
-                    } catch (e) { toast('Connect failed: ' + e.message); }
-                });
+                    try { await ZCAdmin.connectors.connect(name, credentials); toast(name + ' connected'); await loadAyConnectors(); }
+                    catch (e) { toast('Connect failed: ' + e.message); }
+                };
                 $$('[data-ay-conn-disconnect]').forEach(b => b.onclick = async () => {
                     if (!window.confirm('Disconnect ' + b.dataset.ayConnDisconnect + '?')) return;
-                    try {
-                        await ZCAdmin.connectors.disconnect(b.dataset.ayConnDisconnect);
-                        toast('Disconnected');
-                        await loadAyConnectors();
-                    } catch (e) { toast('Disconnect failed: ' + e.message); }
+                    try { await ZCAdmin.connectors.disconnect(b.dataset.ayConnDisconnect); toast('Disconnected'); await loadAyConnectors(); }
+                    catch (e) { toast('Disconnect failed: ' + e.message); }
                 });
             } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
         }
 
-        // Conversations: sessions grouped by user, view + delete.
+        // Sessions & Conversations: DB sessions list, click a session to
+        // see its conversations, click a conversation to read it.
         async function loadAyConversations() {
             const box = $('#ayConversationsBox'); if (!box) return;
             box.innerHTML = 'Loading…';
             try {
                 const body = await ZCAdmin.conversations.sessions();
-                box.innerHTML = (body.users || []).map(g =>
-                    '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
-                    '<div class="panel-title">' + esc(g.user.name) + ' (' + esc(g.user.role) + ')</div>' +
-                    '</div><div class="pill-row">' +
-                    '<span class="tag">' + esc(g.user.email || g.user.id) + '</span>' +
-                    '<span class="tag">' + g.loginSessions.filter(x => x.active).length + ' login</span>' +
-                    '<span class="tag">' + g.connectSessions.length + ' connect</span>' +
-                    '<span class="tag">' + g.conversations.length + ' conversations</span></div></div>' +
-                    '<div class="panel-body">' +
-                    (g.conversations.length ? g.conversations.map(c =>
-                        '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border,#333)">' +
-                        '<div><div class="item-name">' + esc(c.title || 'Untitled') + '</div>' +
-                        '<div class="item-sub mono">' + esc(c.id) + ' · ' + c.messageCount + ' · ' +
-                        esc(new Date(c.updatedAt).toLocaleString()) + '</div></div>' +
-                        '<div class="row-actions"><button class="btn small" data-ay-conv-view="' + esc(c.id) + '">View</button>' +
-                        '<button class="btn small danger" data-ay-conv-delete="' + esc(c.id) + '">Delete</button></div></div>').join('')
-                        : '<div class="muted">No conversations</div>') +
-                    '</div></div>').join('') || '<div class="muted">No users</div>';
-                $$('[data-ay-conv-view]').forEach(b => b.onclick = async () => {
-                    try {
-                        const out = await ZCAdmin.conversations.get(b.dataset.ayConvView);
-                        openModal('Conversation — ' + (out.conversation.title || out.conversation.id),
-                            '<div style="max-height:55vh;overflow:auto">' +
-                            (out.messages || []).map(m => '<p><strong>' + esc(m.role) + ':</strong> ' + esc(m.content) + '</p>').join('') +
-                            '</div>', []);
-                    } catch (e) { toast('View failed: ' + e.message); }
-                });
-                $$('[data-ay-conv-delete]').forEach(b => b.onclick = async () => {
-                    if (!window.confirm('Delete this conversation?')) return;
-                    try {
-                        await ZCAdmin.conversations.remove(b.dataset.ayConvDelete);
-                        toast('Conversation deleted');
-                        await loadAyConversations();
-                    } catch (e) { toast('Delete failed: ' + e.message); }
+                const chatSessions = body.chatSessions || [];
+                const loginRows = [];
+                for (const g of body.users || []) {
+                    for (const s of g.loginSessions || []) loginRows.push({ ...s, userName: g.user.name, userEmail: g.user.email });
+                    for (const s of g.connectSessions || []) loginRows.push({ id: s.id, createdAt: s.created_at || s.createdAt, active: true, kind: 'connect', userName: g.user.name, userEmail: g.user.email });
+                }
+                box.innerHTML =
+                    '<div class="panel"><div class="panel-head"><div class="panel-title">Sessions</div><span class="tag">' + chatSessions.length + ' chat · ' + loginRows.length + ' login/connect</span></div>' +
+                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>SESSION</th><th>USER</th><th>CONVERSATIONS</th><th>MESSAGES</th><th>UPDATED</th><th style="text-align:right">ACTION</th></tr></thead><tbody>' +
+                    (chatSessions.map((s, i) =>
+                        '<tr><td class="mono">' + esc(String(s.sessionId || s.id).slice(0, 18)) + '</td>' +
+                        '<td>' + esc(s.userName || s.userId) + (s.userEmail ? '<div class="item-sub">' + esc(s.userEmail) + '</div>' : '') + '</td>' +
+                        '<td class="mono">' + num(s.conversationCount) + '</td><td class="mono">' + num(s.messageCount) + '</td>' +
+                        '<td>' + esc(fmtDate(s.updatedAt)) + '</td>' +
+                        '<td><div class="row-actions" style="justify-content:flex-end"><button class="btn small" data-ay-session-open="' + i + '">Conversations</button></div></td></tr>').join('') ||
+                        '<tr><td colspan="6" class="muted">No chat session in database yet</td></tr>') +
+                    '</tbody></table></div></div>' +
+                    '<div class="panel" style="margin-top:16px"><div class="panel-head"><div class="panel-title">Login / connect sessions</div></div>' +
+                    '<div class="table-wrap" style="border:0"><table><thead><tr><th>SESSION</th><th>USER</th><th>KIND</th><th>OPENED</th><th>STATUS</th></tr></thead><tbody>' +
+                    (loginRows.map(s => '<tr><td class="mono">' + esc(String(s.id || '').slice(0, 18)) + '</td><td>' + esc(s.userName || '') + '</td><td>' + esc(s.kind || 'login') + '</td><td>' + esc(fmtDate(s.createdAt)) + '</td><td>' + (s.active ? '<span class="tag green">Active</span>' : '<span class="tag">Closed</span>') + '</td></tr>').join('') ||
+                        '<tr><td colspan="5" class="muted">No login session</td></tr>') +
+                    '</tbody></table></div></div>' +
+                    '<div id="aySessionConversations" style="margin-top:16px"></div>';
+                $$('[data-ay-session-open]').forEach(b => b.onclick = () => {
+                    const s = chatSessions[Number(b.dataset.aySessionOpen)];
+                    const target = $('#aySessionConversations');
+                    target.innerHTML = '<div class="panel"><div class="panel-head"><div class="panel-title">Conversations — ' + esc(s.userName || s.userId) + '</div><span class="tag mono">' + esc(String(s.sessionId || s.id).slice(0, 18)) + '</span></div>' +
+                        '<div class="table-wrap" style="border:0"><table><thead><tr><th>CONVERSATION</th><th>MODEL</th><th>MESSAGES</th><th>UPDATED</th><th style="text-align:right">ACTIONS</th></tr></thead><tbody>' +
+                        (s.conversations || []).map(c =>
+                            '<tr><td><div class="item-name">' + esc(c.title || 'Untitled') + '</div><div class="item-sub mono">' + esc(c.id) + '</div></td>' +
+                            '<td class="mono">' + esc(c.model || '—') + '</td><td class="mono">' + num(c.messageCount) + '</td><td>' + esc(fmtDate(c.updatedAt)) + '</td>' +
+                            '<td><div class="row-actions" style="justify-content:flex-end"><button class="btn small" data-ay-conv-view="' + esc(c.id) + '">View</button>' +
+                            '<button class="btn small danger" data-ay-conv-delete="' + esc(c.id) + '">Delete</button></div></td></tr>').join('') +
+                        '</tbody></table></div></div>';
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    $$('[data-ay-conv-view]').forEach(vb => vb.onclick = async () => {
+                        try {
+                            const out = await ZCAdmin.conversations.get(vb.dataset.ayConvView);
+                            openModal('Conversation — ' + (out.conversation.title || out.conversation.id),
+                                '<div style="max-height:55vh;overflow:auto">' +
+                                (out.messages || []).map(m => '<p><strong>' + esc(m.role) + ':</strong> ' + esc(m.content) + '</p>').join('') + '</div>', []);
+                        } catch (e) { toast('View failed: ' + e.message); }
+                    });
+                    $$('[data-ay-conv-delete]').forEach(db2 => db2.onclick = async () => {
+                        if (!window.confirm('Delete this conversation?')) return;
+                        try { await ZCAdmin.conversations.remove(db2.dataset.ayConvDelete); toast('Conversation deleted'); await loadAyConversations(); }
+                        catch (e) { toast('Delete failed: ' + e.message); }
+                    });
                 });
             } catch (e) { box.innerHTML = 'Failed: ' + esc(e.message); }
         }

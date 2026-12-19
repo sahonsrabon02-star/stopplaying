@@ -2114,7 +2114,7 @@ async function handleChatStream(body, res, usageCtx, contextCtx, openaiParams, c
 // shapes converge here: dispatch_tool {tool,args} and the legacy direct
 // name {tool,args}. Both go through executeToolCall -> tool-dispatcher
 // .dispatch (validation, fail-closed) -> one executor branch. Only safe
-// tools are in the register: the loop builtins (get_time, calculate),
+// tools are in the register: the loop builtins (get_time),
 // get_working_dir (the bound dir's basename, never an absolute path),
 // and connected external MCP servers by name. Privileged tools are not
 // registered, so they stay unknown-tool. A tool the admin disabled
@@ -2151,7 +2151,7 @@ async function executeWsMcpTool(workingDir, tool, args, sessionEnv, user) {
       surface: "mcp",
     },
   });
-  return executeToolCall({
+  const result = await executeToolCall({
     register: mcpToolRegister(),
     workingDir: env.workingDir,
     env,
@@ -2163,6 +2163,16 @@ async function executeWsMcpTool(workingDir, tool, args, sessionEnv, user) {
     executeExternal: (call) => runExternalTool(call.name, call.args),
     executeConnector: (call) => runConnectorTool(call),
   });
+  try {
+    const usedName = tool === "dispatch_tool" && args && typeof args.tool === "string" ? args.tool : tool;
+    if (state.usage && usedName) state.usage.trackToolUsage(usedName, { ok: !result.error });
+    if (state.db) {
+      state.db.exec("CREATE TABLE IF NOT EXISTS mcp_call_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL DEFAULT 0, tool TEXT NOT NULL DEFAULT '', user_id TEXT NOT NULL DEFAULT '', session_id TEXT NOT NULL DEFAULT '', agent_id TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', ok INTEGER NOT NULL DEFAULT 1, error TEXT NOT NULL DEFAULT '')");
+      state.db.prepare("INSERT INTO mcp_call_log (at, tool, user_id, session_id, agent_id, model, ok, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(Date.now(), String(usedName || ""), user ? String(user.id) : "", String(env.identity.sessionId || ""), String(env.identity.agentId || ""), String(env.identity.model || ""), result.error ? 0 : 1, String(result.error || "").slice(0, 200));
+    }
+  } catch (_) {}
+  return result;
 }
 
 // Phase U: one chat message over WebSocket. Mirrors handleChatStream:
@@ -2659,11 +2669,11 @@ function mcpToolRegister() {
     external = [];
   }
   return buildToolRegister({
-    // Calculator is not an MCP tool. The old read/write/shell builtins
+    // The old read/write/shell builtins
     // are superseded by the runtime read_file/write_file/shell, which
     // run against the session environment.
     builtins: BUILTIN_TOOLS.filter(
-      (t) => !["calculate", "read", "write", "shell"].includes(t.name),
+      (t) => !["read", "write", "shell"].includes(t.name),
     ),
     runtimeTools: runtimeTools.definitions,
     externalTools: external,
@@ -2754,12 +2764,20 @@ async function handleMcpHttp(req, res, rawBody, user) {
           sessionId: sid,
           conversationId: (call.params && call.params.conversation_id) || "",
           agentId: (call.params && (call.params.agent_id || call.params.agentId)) || "",
+          model: (call.params && (call.params.model || "")) || "",
           userId: user ? user.id : "",
           userRole: user ? user.role : "",
           surface: "mcp",
         },
       });
-      mcpHttpSessions.set(sid, { workingDir, env, ownerId: user ? user.id : "", createdAt: Date.now() });
+      mcpHttpSessions.set(sid, {
+        workingDir, env, ownerId: user ? user.id : "",
+        userName: user ? (user.name || user.email || user.id) : "",
+        clientName: (call.params && call.params.clientInfo && call.params.clientInfo.name) || "MCP client",
+        clientVersion: (call.params && call.params.clientInfo && call.params.clientInfo.version) || "",
+        agentId: env.identity.agentId || "", model: env.identity.model || "",
+        handshakeAt: Date.now(), lastSeen: Date.now(), requests: 0, toolsUsed: {},
+      });
       while (mcpHttpSessions.size > MCP_HTTP_SESSION_CAP) {
         mcpHttpSessions.delete(mcpHttpSessions.keys().next().value);
       }
@@ -2768,13 +2786,22 @@ async function handleMcpHttp(req, res, rawBody, user) {
       negotiatedVersion = initResult.protocolVersion;
       results.push(reply(initResult));
     } else if (call.method === "ping") {
+      const sess0 = mcpHttpSessions.get(sessionId);
+      if (sess0) { sess0.requests += 1; sess0.lastSeen = Date.now(); }
       results.push(reply({}));
     } else if (call.method === "tools/list") {
+      const sess1 = mcpHttpSessions.get(sessionId);
+      if (sess1) { sess1.requests += 1; sess1.lastSeen = Date.now(); }
       results.push(reply({ tools: mcpToolsList() }));
     } else if (call.method === "tools/call") {
       const name = call.params && typeof call.params.name === "string" ? call.params.name : "";
       const args = call.params && typeof call.params.arguments === "object" && call.params.arguments ? call.params.arguments : {};
       const session = mcpHttpSessions.get(sessionId);
+      if (session) {
+        session.requests += 1; session.lastSeen = Date.now();
+        const usedName = name === "dispatch_tool" && args && typeof args.tool === "string" ? args.tool : name;
+        if (usedName) session.toolsUsed[usedName] = (session.toolsUsed[usedName] || 0) + 1;
+      }
       const r = await executeWsMcpTool(session ? session.workingDir : null, name, args, session ? session.env : null, user);
       if (r.error) {
         results.push(reply({ content: [{ type: "text", text: "error: " + r.error }], isError: true }));
@@ -2902,7 +2929,7 @@ function publicAuthUser(u) {
 function conversationRow(r, messageCount) {
   return {
     id: r.id, userId: r.user_id, title: r.title || "",
-    model: r.model || "", createdAt: r.created_at, updatedAt: r.updated_at,
+    model: r.model || "", sessionId: r.session_id || "", createdAt: r.created_at, updatedAt: r.updated_at,
     messageCount: messageCount === undefined ? undefined : messageCount,
   };
 }
@@ -2998,21 +3025,22 @@ function clearChatStateRows(userId) {
   } catch (_) {}
 }
 
-function saveConversation(userId, id, title, model, messages) {
+function saveConversation(userId, id, title, model, messages, sessionId) {
   const nowMs = Date.now();
   const existing = ownConversation(userId, id);
   if (!existing) {
     const clash = state.db.prepare("SELECT user_id FROM chat_conversations WHERE id = ?").get(String(id));
     if (clash) return { ok: false, reason: "conversation-not-found" };
     state.db.prepare(
-      "INSERT INTO chat_conversations (id, user_id, title, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).run(String(id), String(userId), String(title || "").slice(0, 200), String(model || "").slice(0, 200), nowMs, nowMs);
+      "INSERT INTO chat_conversations (id, user_id, title, model, session_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run(String(id), String(userId), String(title || "").slice(0, 200), String(model || "").slice(0, 200), String(sessionId || "").slice(0, 128), nowMs, nowMs);
   } else {
     state.db.prepare(
-      "UPDATE chat_conversations SET title = ?, model = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+      "UPDATE chat_conversations SET title = ?, model = ?, session_id = CASE WHEN ? <> '' THEN ? ELSE session_id END, updated_at = ? WHERE id = ? AND user_id = ?",
     ).run(
       title === undefined ? existing.title : String(title || "").slice(0, 200),
       model === undefined ? existing.model : String(model || "").slice(0, 200),
+      String(sessionId || "").slice(0, 128), String(sessionId || "").slice(0, 128),
       nowMs, String(id), String(userId),
     );
   }
@@ -3044,9 +3072,10 @@ function persistChatTurn(user, body, answer) {
       if (clash) return; // another user's id — never touch it
       const nowMs = Date.now();
       state.db.prepare(
-        "INSERT INTO chat_conversations (id, user_id, title, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO chat_conversations (id, user_id, title, model, session_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       ).run(id, String(user.id), String(input || "New chat").slice(0, 80),
-        typeof body.model === "string" ? body.model.slice(0, 200) : "", nowMs, nowMs);
+        typeof body.model === "string" ? body.model.slice(0, 200) : "",
+        String(body.session_id || body.sessionId || "").slice(0, 128), nowMs, nowMs);
     }
     const insert = state.db.prepare(
       "INSERT INTO chat_messages (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)",
@@ -3054,7 +3083,8 @@ function persistChatTurn(user, body, answer) {
     const nowMs = Date.now();
     if (input) insert.run(id, "user", String(input).slice(0, 20000), nowMs);
     if (answer) insert.run(id, "assistant", String(answer).slice(0, 20000), nowMs);
-    state.db.prepare("UPDATE chat_conversations SET updated_at = ? WHERE id = ?").run(nowMs, id);
+    state.db.prepare("UPDATE chat_conversations SET updated_at = ?, session_id = CASE WHEN ? <> '' THEN ? ELSE session_id END WHERE id = ?")
+      .run(nowMs, String(body.session_id || body.sessionId || "").slice(0, 128), String(body.session_id || body.sessionId || "").slice(0, 128), id);
   } catch (e) {
     console.warn("[CHAT] conversation persist failed: " + (e && e.message ? e.message : String(e)));
   }
@@ -3339,7 +3369,7 @@ function createHttpHandler() {
         const id = typeof body.id === "string" && body.id.trim()
           ? body.id.trim().slice(0, 128)
           : "conv_" + crypto.randomBytes(8).toString("hex");
-        const saved = saveConversation(user.id, id, body.title, body.model, body.messages);
+        const saved = saveConversation(user.id, id, body.title, body.model, body.messages, body.session_id || body.sessionId || "");
         if (!saved.ok) {
           sendJson(res, 404, { error: saved.reason });
           return;
@@ -3368,7 +3398,7 @@ function createHttpHandler() {
         }
         const body = await bodyOr400();
         if (body === null) return;
-        const saved = saveConversation(user.id, id, body.title, body.model, body.messages);
+        const saved = saveConversation(user.id, id, body.title, body.model, body.messages, body.session_id || body.sessionId || "");
         if (!saved.ok) {
           sendJson(res, 404, { error: saved.reason });
           return;
@@ -3394,7 +3424,8 @@ function createHttpHandler() {
         state.db.prepare(
           "INSERT INTO chat_messages (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)",
         ).run(id, clean[0].role, clean[0].content, nowMs);
-        state.db.prepare("UPDATE chat_conversations SET updated_at = ? WHERE id = ?").run(nowMs, id);
+        state.db.prepare("UPDATE chat_conversations SET updated_at = ?, session_id = CASE WHEN ? <> '' THEN ? ELSE session_id END WHERE id = ?")
+      .run(nowMs, String(body.session_id || body.sessionId || "").slice(0, 128), String(body.session_id || body.sessionId || "").slice(0, 128), id);
         sendJson(res, 201, { ok: true });
         return;
       }
@@ -3975,7 +4006,26 @@ function createHttpHandler() {
           connectSessions: connectSessions.filter((sess) => sess.clientId === u.id),
           conversations: convRows.filter((r) => r.user_id === u.id).map((r) => conversationRow(r, r.n)),
         }));
-        sendJson(res, 200, { ok: true, users: grouped });
+        const chatSessionMap = new Map();
+        for (const r of convRows) {
+          const key = r.user_id + "|" + (r.session_id || "");
+          if (!chatSessionMap.has(key)) {
+            const owner = users.find((u) => u.id === r.user_id);
+            chatSessionMap.set(key, {
+              id: r.session_id || ("user:" + r.user_id), sessionId: r.session_id || "",
+              userId: r.user_id, userName: owner ? owner.name : r.user_id,
+              userEmail: owner ? owner.email : "", conversations: [],
+              conversationCount: 0, messageCount: 0, updatedAt: 0,
+            });
+          }
+          const entry = chatSessionMap.get(key);
+          entry.conversations.push(conversationRow(r, r.n));
+          entry.conversationCount += 1;
+          entry.messageCount += r.n || 0;
+          entry.updatedAt = Math.max(entry.updatedAt, r.updated_at || 0);
+        }
+        const chatSessions = Array.from(chatSessionMap.values()).sort((a, b) => b.updatedAt - a.updatedAt);
+        sendJson(res, 200, { ok: true, users: grouped, chatSessions });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/admin/conversations") {
@@ -5172,6 +5222,67 @@ function createHttpHandler() {
         });
         return;
       }
+
+      if (req.method === "GET" && url.pathname === "/api/admin/mcp-overview") {
+        if (!requireAdmin()) return;
+        const register = mcpToolRegister();
+        let logRows = [];
+        try {
+          logRows = state.db.prepare("SELECT * FROM mcp_call_log ORDER BY id DESC LIMIT 100").all();
+        } catch (_) { logRows = []; }
+        const statsByTool = new Map();
+        for (const row of logRows) {
+          const cur = statsByTool.get(row.tool) || { calls: 0, failed: 0, lastAt: 0 };
+          cur.calls += 1; if (!row.ok) cur.failed += 1;
+          cur.lastAt = Math.max(cur.lastAt, row.at || 0);
+          statsByTool.set(row.tool, cur);
+        }
+        const tools = register.map((t) => {
+          const st = statsByTool.get(t.name) || { calls: 0, failed: 0, lastAt: 0 };
+          return { name: t.name, description: t.description || "", calls: st.calls, failed: st.failed, lastAt: st.lastAt || null };
+        });
+        const usersById = new Map(state.auth.listUsers().map((u) => [u.id, u]));
+        const clients = Array.from(mcpHttpSessions.entries()).map(([id, sess]) => ({
+          sessionId: id, clientName: sess.clientName || "MCP client",
+          clientVersion: sess.clientVersion || "", transport: "http",
+          userId: sess.ownerId || "",
+          userName: sess.userName || (usersById.get(sess.ownerId) || {}).name || sess.ownerId || "",
+          agentId: sess.agentId || "", model: sess.model || "",
+          handshakeAt: sess.handshakeAt || sess.createdAt || null,
+          handshake: "complete", lastSeen: sess.lastSeen || sess.createdAt || null,
+          requests: sess.requests || 0,
+          toolsUsed: Object.entries(sess.toolsUsed || {}).map(([name, calls]) => ({ name, calls })),
+        }));
+        sendJson(res, 200, {
+          ok: true, enabled: true, toolCount: tools.length, tools,
+          calls: logRows.length, failed: logRows.filter((r) => !r.ok).length,
+          servers: state.mcpRegistry ? state.mcpRegistry.getStatus() : [],
+          clients,
+          logs: logRows.map((r) => ({
+            id: r.id, at: r.at, tool: r.tool, userId: r.user_id,
+            userName: (usersById.get(r.user_id) || {}).name || r.user_id,
+            sessionId: r.session_id, agentId: r.agent_id, model: r.model,
+            ok: !!r.ok, error: r.error || "",
+          })),
+        });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/admin/mcp-servers") {
+        if (!requireAdmin()) return;
+        const body = await bodyOr400();
+        if (body === null) return;
+        const headers = {};
+        if (typeof body.token === "string" && body.token.trim()) {
+          headers.Authorization = "Bearer " + body.token.trim();
+        }
+        const out = await state.mcpRegistry.addRemoteServer(
+          { name: body.name, url: body.url, transport: body.transport === "sse" ? "sse" : "http", headers },
+          { allowPrivate: process.env.MCP_ALLOW_PRIVATE_URLS === "1" },
+        );
+        if (!out.ok) { sendJson(res, 400, { error: out.error }); return; }
+        sendJson(res, 200, { ok: true, servers: out.servers });
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/admin/mcp-connections") {
         if (!requireAdmin()) return;
         sendJson(res, 200, {
@@ -5855,6 +5966,13 @@ async function main() {
     // fresh file, so an older database gets the column here — the same
     // boot step that owns every other schema guarantee.
     ensureIsDefaultColumn(state.db);
+    // chat_conversations.session_id: older DBs predate the session link.
+    try {
+      const convCols = state.db.prepare("PRAGMA table_info(chat_conversations)").all().map((c) => c.name);
+      if (!convCols.includes("session_id")) {
+        state.db.exec("ALTER TABLE chat_conversations ADD COLUMN session_id TEXT NOT NULL DEFAULT ''");
+      }
+    } catch (_) {}
     setDatabase(state.db);
     // Phase Y (#20): the provider-key store lives next to the DB
     // (0600 file). Configure it before anything encrypts or decrypts
