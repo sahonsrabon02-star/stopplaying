@@ -2755,6 +2755,10 @@ async function handleMcpHttp(req, res, rawBody, user) {
             return typeof uri === "string" ? uri.replace(/^file:\/\//, "") : "";
           }).filter(Boolean)
         : [];
+      // No client roots: bind the app root (already an allowed root)
+      // so read/list/runtime tools work in the session environment
+      // instead of failing no-working-dir for every normal user.
+      if (!workingDir) workingDir = APP_ROOT;
       const env = createSessionEnvironment({
         id: sid,
         workingDir,
