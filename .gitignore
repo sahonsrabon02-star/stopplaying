@@ -1,0 +1,55 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+*.env
+*.bak
+*.bak-*
+sahon.zip
+
+# Runtime data (created locally)
+.verify/
+# dist/ is a generated artifact and may contain a copied .env (secrets).
+dist/
+data/
+logs/
+cache/
+/locks/
+.zombiecoder/
+.zombie/
+node_modules/
+# Symlinked node_modules (dir pattern misses symlinks - they are files to git)
+node_modules
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sock
+
+# External MCP local config (may contain tokens)
+external mcp/servers.json
+
+# Editor / OS
+.vscode/
+.DS_Store
+*.swp
+!registry.db
+!skills/skills.db
+
+# Local-only identity and generated artifacts
+unnecessary/
+*.zip
+*.bak
+*.bak-*
+*~
+*.orig
+*.old
+*.swo
+__pycache__/
+*.pyc
+.mcp.json
+identity.json
+analysis.html
+project-analysis.html
+tmp/
