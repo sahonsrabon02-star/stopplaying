@@ -397,6 +397,13 @@ function createAuth(opts) {
     }
     const apiKey = headers["x-api-key"];
     if (typeof apiKey === "string" && apiKey) return { apiKey };
+    // Session cookie: login sets zc_session (HttpOnly); the browser then
+    // carries identity automatically, no API key re-entry in chat.
+    const cookie = headers.cookie;
+    if (typeof cookie === "string") {
+      const m = /(?:^|;\s*)zc_session=([^;]+)/.exec(cookie);
+      if (m) return { token: decodeURIComponent(m[1]) };
+    }
     return {};
   }
 

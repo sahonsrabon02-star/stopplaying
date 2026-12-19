@@ -513,12 +513,12 @@ html, body {
     </div>
     <div class="p-4 space-y-2">
       <label class="block text-[13px] font-medium">Signed in as</label>
-      <div id="sessionInfoBox" class="text-[13px] text-gray-600 dark:text-zinc-400">Not signed in. Use the Sign in button to log in with your API key.</div>
+      <div id="sessionInfoBox" class="text-[13px] text-gray-600 dark:text-zinc-400">Not signed in. Use the Sign in button to log in.</div>
       <div class="flex gap-2">
         <button type="button" onclick="exportMyData()" class="px-3 py-1.5 text-[12px] font-medium border border-[#e5e5e7] dark:border-[#3f3f46] rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">Export my data</button>
         <button type="button" onclick="handleSignOut()" class="px-3 py-1.5 text-[12px] font-medium border border-[#e5e5e7] dark:border-[#3f3f46] rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">Log out</button>
       </div>
-      <p class="text-[11.5px] text-gray-400">Your API key is never stored in this page — login exchanges it for a 24-hour session token kept in session storage only.</p>
+      <p class="text-[11.5px] text-gray-400">Login creates a 24-hour session cookie. No API key is needed in chat.</p>
     </div>
     <div class="p-4 space-y-2">
       <label class="block text-[13px] font-medium">Model ID (optional override)</label>
@@ -616,14 +616,14 @@ const ZCState = {
     this.queue(key, null);
   },
   queue(key, value) {
-    if (!getSessionToken()) return;
+    if (!getSessionToken() && !state.authUser) return;
     this.pending[key] = value;
     const self = this;
     if (this.timer) return;
     this.timer = setTimeout(function () { self.timer = null; self.flush(); }, 250);
   },
   async flush() {
-    if (!getSessionToken()) return;
+    if (!getSessionToken() && !state.authUser) return;
     const keys = Object.keys(this.pending);
     for (const key of keys) {
       if (!Object.prototype.hasOwnProperty.call(this.pending, key)) continue;
@@ -648,15 +648,14 @@ const ZCState = {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
   },
   async load(reset) {
-    const token = getSessionToken();
     const owner = (state.authUser && state.authUser.id) || '';
-    if (!token) return false;
+    if (!getSessionToken() && !state.authUser) return false;
     if (reset) {
       this.data = Object.create(null);
       this.pending = Object.create(null);
     }
     try {
-      const res = await fetch('/api/chat/state', {
+      const res = await fetch('/api/chat/state', { credentials: 'include',
         headers: Object.assign({ 'Accept': 'application/json' }, authHeaders())
       });
       if (!res.ok) return false;
@@ -669,11 +668,10 @@ const ZCState = {
     } catch (_) { return false; }
   },
   async clearServer() {
-    const token = getSessionToken();
     this.resetMemory();
-    if (!token) return false;
+    if (!getSessionToken() && !state.authUser) return false;
     try {
-      const res = await fetch('/api/chat/state', {
+      const res = await fetch('/api/chat/state', { credentials: 'include',
         method: 'DELETE',
         headers: Object.assign({ 'Accept': 'application/json' }, authHeaders())
       });
@@ -846,7 +844,7 @@ async function loadServerThreadMessages(thread) {
 }
 // INITIALIZATION
 document.addEventListener('DOMContentLoaded', async () => {
-  if (getSessionToken()) { try { await ZCState.load(false); } catch (_) {} }
+  if (getSessionToken() || state.authUser) { try { await ZCState.load(false); } catch (_) {} }
   initTheme();
   initIdentityAndProfile();
   initBrowserSession();
@@ -950,9 +948,9 @@ function renderAuthUser(user) {
   const avatarEl = document.getElementById('authUserAvatar');
   const signInBtn = document.getElementById('sidebarSignInBtn');
   if (!chip || !idEl) return;
-  const signedIn = !!(user && Number(user.id) > 0);
+  const signedIn = !!(user && user.id);
   if (signedIn) {
-    const label = String(user.id) + (user.name ? ' · ' + user.name : '');
+    const label = (user.name || user.email || String(user.id));
     idEl.textContent = label;
     idEl.title = 'Signed-in user id ' + String(user.id);
     if (avatarEl) avatarEl.textContent = getInitials(user.name || ('User-' + user.id));
@@ -1098,7 +1096,7 @@ function resetDefaultSettings() {
 async function loadServerModels() {
   let ids = [];
   try {
-    const res = await fetch('/v1/models', {
+    const res = await fetch('/v1/models', { credentials: 'include',
       headers: Object.assign({ 'Accept': 'application/json' }, authHeaders())
     });
     if (!res.ok) return [];
@@ -1129,7 +1127,7 @@ async function loadServerModels() {
 // conversations, messages). The endpoint never returns tokens or hashes.
 async function exportMyData() {
   try {
-    const res = await fetch('/api/chat/export', {
+    const res = await fetch('/api/chat/export', { credentials: 'include',
       headers: Object.assign({ 'Accept': 'application/json' }, authHeaders())
     });
     if (!res.ok) {
@@ -1157,7 +1155,7 @@ function updateSessionInfo() {
   if (!box) return;
   const u = state.authUser;
   if (!u) {
-    box.textContent = 'Not signed in. Use the Sign in button to log in with your API key.';
+    box.textContent = 'Not signed in. Use the Sign in button to log in.';
     return;
   }
   const exp = state.sessionInfo && state.sessionInfo.expiresAt
@@ -1181,13 +1179,13 @@ const ZC_CONNECTORS = [
 async function loadConnectorStatuses() {
   const list = document.getElementById('connectorList');
   if (!list) return;
-  if (!getSessionToken()) {
+  if (!getSessionToken() && !state.authUser) {
     list.innerHTML = '<p class="text-[12px] text-gray-400">Sign in to see your connectors.</p>';
     return;
   }
   let statuses = [];
   try {
-    const res = await fetch('/api/connectors', { headers: authHeaders() });
+    const res = await fetch('/api/connectors', { credentials: 'include', headers: authHeaders() });
     if (res.ok) {
       const d = await res.json().catch(function () { return {}; });
       statuses = (d && d.connectors) || [];
@@ -1263,7 +1261,7 @@ async function verifyServerConnection() {
   if (spinner) spinner.classList.remove('hidden');
   if (btn) btn.disabled = true;
   try {
-    const res = await fetch('/v1/models', { headers: authHeaders() });
+    const res = await fetch('/v1/models', { credentials: 'include', headers: authHeaders() });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json().catch(function () { return {}; });
     const ids = Array.isArray(data && data.data)
@@ -2686,11 +2684,11 @@ async function convertAttachment(entry) {
 }
 
 async function uploadAttachmentToGateway(entry) {
-  if (!getSessionToken() || !entry || !entry.file) return;
+  if ((!getSessionToken() && !state.authUser) || !entry || !entry.file) return;
   try {
     const form = new FormData();
     form.append('file', entry.file, entry.name);
-    const res = await fetch('/api/chat/upload', { method: 'POST', headers: authHeaders(), body: form });
+    const res = await fetch('/api/chat/upload', { credentials: 'include', method: 'POST', headers: authHeaders(), body: form });
     if (!res.ok) return;
     const data = await res.json().catch(function () { return {}; });
     if (data && data.id) entry.uploadId = data.id;
@@ -2981,9 +2979,9 @@ function updateStorageStats() {
 async function fetchLiveWebSearch(query) {
   // Web search runs on the gateway (POST /api/input, DuckDuckGo adapter,
   // per-user cached) — the browser never calls a search API directly.
-  if (!query || !getSessionToken()) return [];
+  if (!query || (!getSessionToken() && !state.authUser)) return [];
   try {
-    const res = await fetch('/api/input', {
+    const res = await fetch('/api/input', { credentials: 'include',
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
       body: JSON.stringify({ input: 'search the web for ' + query, session_id: state.uuid || '' })
@@ -3088,7 +3086,7 @@ function toggleCanvas(){
     async function restoreFromServer() {
       if (!token() || typeof state === 'undefined' || !Array.isArray(state.threads)) return;
       try {
-        var res = await fetch('/api/chat/conversations', { headers: headers() });
+        var res = await fetch('/api/chat/conversations', { credentials: 'include', headers: headers() });
         if (!res.ok) return;
         var data = await res.json().catch(function () { return {}; });
         var changed = false;
@@ -3136,7 +3134,7 @@ function toggleCanvas(){
           });
           if (res.ok) syncedHash[t.id] = hash;
           else if (res.status === 404) {
-            var created = await fetch('/api/chat/conversations', {
+            var created = await fetch('/api/chat/conversations', { credentials: 'include',
               method: 'POST', headers: headers(),
               body: JSON.stringify({
                 id: t.id, title: t.title || 'Chat',
@@ -3276,15 +3274,21 @@ document.addEventListener('click', (e) => {
     <div class="zc-gate-top">
       <div>
         <h2 id="zcGateTitle">Sign in to use ZombieCoder</h2>
-        <p>Sign in with your API key. Sending messages or using a project URL needs an approved account.</p>
+        <p>Sign in with your email and password. Your session carries your identity — no API key needed in chat.</p>
       </div>
       <button class="zc-gate-close" type="button" id="zcGateClose">Close</button>
     </div>
     <form id="zcGateForm" novalidate>
-      <label class="zc-gate-field"><span>API key</span>
-        <input name="api_key" type="password" autocomplete="off" placeholder="zc_..." required>
+      <label class="zc-gate-field"><span>Email</span>
+        <input name="email" type="email" autocomplete="username" required>
       </label>
-      <p class="zc-gate-hint">Your key signs you in for 24 hours. No account yet? Register on the <a href="/#auth-section">home page</a> — an admin approves it, then you get your key.</p>
+      <label class="zc-gate-field"><span>Password</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="zc-gate-field"><span>External provider API key (optional)</span>
+        <input name="vault_key" type="password" autocomplete="off" placeholder="Leave empty to use the auto model">
+      </label>
+      <p class="zc-gate-hint">Session lasts 24 hours. The optional key is kept only in this browser vault for 24 hours and is never used as your gateway login. No account yet? Register on the <a href="/#auth-section">home page</a>.</p>
       <button class="zc-gate-submit" type="submit">Log in</button>
       <p class="zc-gate-msg" id="zcGateMsg" role="status"></p>
     </form>
@@ -3330,7 +3334,7 @@ document.addEventListener('click', (e) => {
     showGate();
     setMsg('Logged out.', 'ok');
     if (t) {
-      fetch('/api/auth/logout', { method: 'POST', headers: t ? { 'Authorization': 'Bearer ' + t } : {} }).catch(function () {});
+      fetch('/api/auth/logout', { credentials: 'include', method: 'POST', headers: t ? { 'Authorization': 'Bearer ' + t } : {} }).catch(function () {});
     }
   };
 
@@ -3372,12 +3376,7 @@ document.addEventListener('click', (e) => {
   }
 
   function verifySession() {
-    if (!getSessionToken()) {
-      applyUser(null);
-      showGate();
-      return Promise.resolve(false);
-    }
-    return fetch('/api/auth/session', { method: 'POST', headers: authHeaders() })
+    return fetch('/api/auth/me', { credentials: 'include', headers: Object.assign({ 'Accept': 'application/json' }, authHeaders()) })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
         if (data && data.ok && data.user) {
@@ -3401,25 +3400,31 @@ document.addEventListener('click', (e) => {
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       var body = new FormData(form);
-      var apiKey = String(body.get('api_key') || '').trim();
-      if (!apiKey) {
-        setMsg('An API key is required.', 'error');
+      var email = String(body.get('email') || '').trim();
+      var password = String(body.get('password') || '');
+      var vaultKey = String(body.get('vault_key') || '').trim();
+      if (!email || !password) {
+        setMsg('Email and password are required.', 'error');
         return;
       }
       setMsg('Checking credentials...');
-      fetch('/api/auth/verify', {
+      fetch('/api/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ api_key: apiKey })
+        body: JSON.stringify({ email: email, password: password })
       }).then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (data) {
           return { status: res.status, data: data };
         });
       }).then(function (out) {
         if (out.status === 200 && out.data && out.data.ok) {
-          // The API key is exchanged ONCE for a 24h session token; the
-          // key itself is never stored in the browser.
-          setSessionToken(out.data.token);
+          // Session cookie now carries identity. Token kept only as a
+          // same-tab fallback; no API key is stored or re-entered.
+          if (out.data.token) setSessionToken(out.data.token);
+          if (vaultKey) {
+            try { localStorage.setItem('zc_api_key_vault', JSON.stringify({ key: vaultKey, expiresAt: Date.now() + 24 * 60 * 60 * 1000 })); } catch (_) {}
+          }
           state.sessionInfo = { expiresAt: out.data.expiresAt || '' };
           form.reset();
           applyUser(out.data.user);
@@ -3428,7 +3433,7 @@ document.addEventListener('click', (e) => {
           return;
         }
         if (out.status === 401) {
-          setMsg('Invalid API key. Check the key and try again.', 'error');
+          setMsg('Invalid email or password.', 'error');
           return;
         }
         setMsg((out.data && out.data.error) || 'Login failed. Try again.', 'error');

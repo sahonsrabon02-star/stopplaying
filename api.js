@@ -3094,6 +3094,12 @@ function createHttpHandler() {
           agentId: String(req.headers["x-zc-agent-id"] || ""),
         };
       }
+
+      const setSessionCookie = (token) => {
+        const secure = String(req.headers["x-forwarded-proto"] || "").includes("https");
+        res.setHeader("Set-Cookie", "zc_session=" + encodeURIComponent(token) +
+          "; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400" + (secure ? "; Secure" : ""));
+      };
       const requireAdmin = () => {
         if (!user || user.role !== "admin") {
           sendJson(res, 403, { error: "forbidden", reason: "admin-role-required" });
@@ -3627,6 +3633,7 @@ function createHttpHandler() {
           sendJson(res, 401, { error: "unauthorized", reason: sess.reason });
           return;
         }
+        setSessionCookie(sess.token);
         sendJson(res, 200, {
           ok: true,
           token: sess.token,
@@ -3669,12 +3676,23 @@ function createHttpHandler() {
           sendJson(res, 401, { error: "unauthorized", reason: sess.reason });
           return;
         }
+        setSessionCookie(sess.token);
         sendJson(res, 200, {
           ok: true,
           token: sess.token,
           expiresAt: sess.expiresAt,
           user: publicAuthUser(checked.user),
           redirect: roleRedirect(checked.user.role),
+        });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/auth/me") {
+        sendJson(res, 200, {
+          ok: true,
+          user: publicAuthUser(user),
+          redirect: roleRedirect(user.role),
+          defaultModel: state.served.length ? String(state.served[0].alias || state.served[0].id || state.served[0]) : "",
+          agent: "team-heart",
         });
         return;
       }
@@ -3711,6 +3729,7 @@ function createHttpHandler() {
       if (req.method === "POST" && url.pathname === "/api/auth/logout") {
         const creds = state.auth.readAuth(req.headers);
         if (creds.token) state.auth.revokeSession(creds.token);
+        res.setHeader("Set-Cookie", "zc_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0");
         sendJson(res, 200, { ok: true });
         return;
       }
