@@ -1001,6 +1001,12 @@ async function callModel(agentId, messages, counter, tools, opts) {
   }
   // Phase Q: record the failure too (the model/agent/provider were tried).
   recordModelCall(agentId, resolved.model, Array.from(tried)[0] || "", null, false, Date.now() - started, opts && opts.usage);
+  // Mapped media model rejected the parts (not actually vision-capable):
+  // complete the turn honestly with placeholders instead of a bare 503.
+  if (opts && opts.mediaRequired && !opts._mediaFallback) {
+    return callModel(agentId, mediaPlaceholderMessages(messages), { callsUsed: 0, maxCalls: counter.maxCalls }, tools,
+      { ...opts, mediaRequired: false, _mediaFallback: true, modelOverride: undefined });
+  }
   return {
     ok: false,
     reason: publicReason(lastError),
@@ -1184,6 +1190,10 @@ async function callModelStream(agentId, messages, counter, tools, onToken, opts)
     if (one.rate_limited) state.health.setRateLimited(cand.provider, 60000);
   }
   recordModelCall(agentId, resolved.model, Array.from(tried)[0] || "", null, false, Date.now() - started, opts && opts.usage);
+  if (opts && opts.mediaRequired && !opts._mediaFallback) {
+    return callModelStream(agentId, mediaPlaceholderMessages(messages), { callsUsed: 0, maxCalls: counter.maxCalls }, tools, onToken,
+      { ...opts, mediaRequired: false, _mediaFallback: true, modelOverride: undefined });
+  }
   return {
     ok: false,
     reason: publicReason(lastError),
