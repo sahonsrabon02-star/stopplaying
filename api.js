@@ -478,6 +478,8 @@ function recordModelCall(agentId, model, provider, usage, ok, ms, ctx) {
         status: ok ? "ok" : "error",
         ms,
         userId: ctx.userId || "",
+        sessionId: ctx.sessionId || "",
+        conversationId: ctx.conversationId || "",
       });
     }
   } catch (e) {
@@ -3891,7 +3893,7 @@ function createHttpHandler() {
         const nowMs = Date.now();
         const users = state.auth.listUsers();
         const loginRows = state.db.prepare(
-          "SELECT user_id, created_at, expires_at, revoked FROM sessions ORDER BY created_at DESC LIMIT 500",
+          "SELECT token, user_id, created_at, expires_at, revoked FROM sessions ORDER BY created_at DESC LIMIT 500",
         ).all();
         const convRows = state.db.prepare(
           "SELECT c.*, (SELECT COUNT(*) FROM chat_messages m WHERE m.conversation_id = c.id) AS n " +
@@ -3909,6 +3911,7 @@ function createHttpHandler() {
         const grouped = users.map((u) => ({
           user: { id: u.id, name: u.name, email: u.email, role: u.role, enabled: u.enabled },
           loginSessions: loginRows.filter((r) => r.user_id === u.id).map((r) => ({
+            id: "login-" + crypto.createHash("sha256").update(String(r.token)).digest("hex").slice(0, 12),
             createdAt: r.created_at, expiresAt: r.expires_at,
             revoked: r.revoked === 1, active: r.revoked !== 1 && r.expires_at > nowMs,
           })),
@@ -4198,7 +4201,7 @@ function createHttpHandler() {
         const body = await bodyOr400();
         if (body === null) return;
         // Phase Q: usage context (route + user) for the request log.
-        const usageCtx = { route: "chat", userId: user ? user.id : "", userRole: user ? user.role : "", privilegedAllowed: Boolean(user && user.role === "admin") };
+        const usageCtx = { route: "chat", userId: user ? user.id : "", userRole: user ? user.role : "", privilegedAllowed: Boolean(user && user.role === "admin"), sessionId: body.session_id || body.sessionId || "", conversationId: body.conversation_id || body.conversationId || "" };
         if (state.usage) state.usage.recordSessionTouch(usageCtx.userId, "chat");
         // Phase R: the context pack (which project's SSOT/syllabus/memory)
         // + the client heartbeat (the client list survives a restart).
@@ -4245,7 +4248,7 @@ function createHttpHandler() {
           return;
         }
         const chatBody = { ...body, messages: [{ role: "user", content: prompt }] };
-        const usageCtx = { route: "completions", userId: user ? user.id : "", userRole: user ? user.role : "", privilegedAllowed: Boolean(user && user.role === "admin") };
+        const usageCtx = { route: "completions", userId: user ? user.id : "", userRole: user ? user.role : "", privilegedAllowed: Boolean(user && user.role === "admin"), sessionId: body.session_id || body.sessionId || "", conversationId: body.conversation_id || body.conversationId || "" };
         if (state.usage) state.usage.recordSessionTouch(usageCtx.userId, "completions");
         const contextCtx = await resolveContextCtx(chatBody, user);
         if (state.contextPack) state.contextPack.updateClientHeartbeat(usageCtx.userId, user ? user.name : "");

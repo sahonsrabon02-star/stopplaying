@@ -1242,13 +1242,21 @@ td { font-size:12.5px; line-height:1.5; }
  .page-title { font-size:20px; }
  .panel-head { padding:12px 13px; }
 }
+.main { min-width:0; }
+.view { width:100%; min-width:0; }
+.panel, .table-wrap, .model-grid, .chat-layout, .service-provider-grid { min-width:0; max-width:100%; }
+.model-card, .service-card { min-width:0; overflow:hidden; }
+.model-card-name, .model-card-meta, .item-name { overflow-wrap:anywhere; }
+.toolbar { flex-wrap:wrap; }
+.pill-row { display:flex; gap:6px; flex-wrap:wrap; }
+.stat-note:empty, .sub:empty { display:none; }
 </style></head>
 <body>
 <div class="app">
 <header class="topbar">
 <div class="brand"><button aria-label="Open menu" class="top-icon mobile-menu" id="mobileMenu">☰</button><span class="logo">Z</span><span class="brand-label">zombie-gateway
                     <span style="font-weight:400;color:#7b878e">Admin</span></span><button aria-label="Collapse sidebar" class="top-icon hide-small" title="Sidebar">▣</button></div>
-<div class="top-actions"><span class="top-pill"><span class="dot"></span> LOCAL GATEWAY</span><span class="top-pill" id="headerStatus" style="color:#9aa6ad;border-color:#343b40;background:#1b2023"><span class="dot"></span> Connecting…</span><button class="top-icon" id="headerRefresh" title="Refresh current view">↻</button><button class="top-icon" id="headerSettings" title="Settings">⚙</button></div>
+<div class="top-actions"><span class="top-pill" id="headerStatus" style="color:#9aa6ad;border-color:#343b40;background:#1b2023"><span class="dot"></span> Connecting…</span><button class="top-icon" id="headerRefresh" title="Refresh current view">↻</button><button class="top-icon" id="headerSettings" title="Settings">⚙</button></div>
 </header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
@@ -1267,7 +1275,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="group-label">AI Gateway</div><button class="nav" data-view="models"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
 <rect height="16" rx="3" width="16" x="4" y="4"></rect>
 <path d="M9 9h6v6H9zM9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"></path>
-</svg>Model List <span class="new">CATALOGUE</span></button><button class="nav" data-view="chat"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
+</svg>Model List</button><button class="nav" data-view="chat"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
 <path d="M4 5h16v11H9l-5 4z"></path>
 <path d="M8 9h8M8 12h5"></path>
 </svg>Model Playground</button><button class="nav" data-view="providers"><svg fill="none" stroke-width="1.8" viewbox="0 0 24 24">
@@ -1298,9 +1306,8 @@ td { font-size:12.5px; line-height:1.5; }
 </svg>Connection &amp; Auth</button>
 </div>
 </div>
-<div class="side-foot">zombie-gateway admin<br/><span style="color:#48545b">Live gateway data</span></div>
 </aside>
-<main class="main" id="main"><div id="ayDefaultPwBanner" style="display:none;margin:14px;padding:12px 16px;border:1px solid #b45309;background:rgba(245,158,11,.14);border-radius:8px"></div>
+<main class="main" id="main">
 <section class="view active" id="view-dashboard">
 <div class="page-head">
 <div>
@@ -1314,22 +1321,18 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Total models <span style="color:var(--green)">▦</span></div>
 <div class="stat-value" id="statModels">—</div>
-<div class="stat-note">Across configured providers</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Active providers <span style="color:var(--green)">◉</span></div>
 <div class="stat-value" id="statProviders">—</div>
-<div class="stat-note" id="statProvidersNote">Enabled / registered</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Requests (1h) <span style="color:var(--blue)">⌁</span></div>
 <div class="stat-value" id="statRequests">—</div>
-<div class="stat-note" id="statRequestsNote">Waiting for gateway…</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Gateway status <span style="color:var(--green)">●</span></div>
 <div class="stat-value" id="statGateway" style="font-size:17px;margin-top:12px"><span class="tag amber"><span class="dot"></span> Connecting…</span></div>
-<div class="stat-note" id="statGatewayNote">No response yet</div>
 </div>
 </div>
 <div class="grid dashboard-grid">
@@ -1344,10 +1347,6 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="kv"><span class="k">API base URL</span><span class="v mono" id="dashBase"></span></div>
 <div class="kv"><span class="k">Admin API</span><span class="v" id="dashApi"><span class="tag">Not
                                             connected</span></span></div>
-<div class="kv"><span class="k">Provider schema</span><span class="v">Available in API
-                                        docs</span></div>
-<div class="kv"><span class="k">WebSocket</span><span class="v mono" id="dashWs">/admin/metrics/ws</span>
-</div>
 <div class="kv"><span class="k">Logs directory</span><span class="v mono" id="dashLogDir" style="font-size:10px;word-break:break-all">—</span></div>
 <div class="kv"><span class="k">Busiest model (1h)</span><span class="v mono" id="dashTopModel">—</span></div>
 <div class="kv"><span class="k">Last update</span><span class="v" id="lastUpdate">Waiting for data</span></div>
@@ -1415,8 +1414,7 @@ td { font-size:12.5px; line-height:1.5; }
 </div>
 <div class="model-grid" id="modelsGrid"></div>
 <div class="empty" id="modelsEmpty" style="display:none">
-<div class="empty-icon">⌕</div><strong>No models match</strong>
-<p>Change the search or provider filter.</p>
+<strong>No models match</strong>
 </div>
 </div>
 </section>
@@ -1458,7 +1456,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="page-head">
 <div>
 <h1 class="page-title">Model Playground</h1>
-</div><span class="tag amber">LIVE REQUESTS WHEN SENT</span>
+</div>
 </div>
 <div class="chat-layout">
 <div class="panel chat-side">
@@ -1479,8 +1477,7 @@ td { font-size:12.5px; line-height:1.5; }
 </div><button class="btn small" id="chatExport">Copy transcript</button>
 </div>
 <div class="chat-transcript" id="chatTranscript">
-<div class="chat-empty"><strong>Ready to test a model</strong>Select a model, enter a
-                                    prompt, and send it. The response will appear here.</div>
+<div class="chat-empty"></div>
 </div>
 <div class="chat-compose"><textarea class="field" id="chatPrompt" placeholder="Message the selected model… (Ctrl/⌘ + Enter to send)" rows="2"></textarea><button class="btn green" id="chatSend">Send</button></div>
 </div>
@@ -1497,22 +1494,18 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Loaded models</div>
 <div class="stat-value" id="loadedCount">—</div>
-<div class="stat-note">Live probe per provider</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Runtime state</div>
 <div class="stat-value" style="font-size:16px;margin-top:12px"><span class="tag" id="runtimeState">—</span></div>
-<div class="stat-note">Live status from admin runtime API</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Last runtime read</div>
 <div class="stat-value" id="runtimeLastRead" style="font-size:15px">—</div>
-<div class="stat-note">Live provider probe</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Logs directory</div>
 <div class="stat-value mono" id="runtimeLogDir" style="font-size:10px;line-height:1.5;margin-top:9px;word-break:break-all">—</div>
-<div class="stat-note" id="runtimeLogNote"></div>
 </div>
 </div>
 <div class="panel">
@@ -1540,7 +1533,6 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel-head">
 <div>
 <div class="panel-title">Per-model performance</div>
-<div class="sub" id="modelStatsSummary">—</div>
 </div>
 <select class="select" id="modelStatsWindow" style="min-width:130px">
 <option value="3600000">Last hour</option>
@@ -1581,22 +1573,18 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Project</div>
 <div class="stat-value" style="font-size:18px;margin-top:10px"><span class="tag" id="memoryMode">-</span></div>
-<div class="stat-note" id="memoryModeNote">Project memory endpoint</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Current session</div>
 <div class="stat-value" id="memoryEntries">-</div>
-<div class="stat-note" id="memoryBytes">-</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Total sessions</div>
 <div class="stat-value" id="memoryHits">-</div>
-<div class="stat-note" id="memoryHitRate">last accessed -</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Archived</div>
 <div class="stat-value" id="memoryDbSize">-</div>
-<div class="stat-note" id="memoryWalSize">sessions</div>
 </div>
 </div>
 <div class="panel" style="margin-top:16px">
@@ -1619,22 +1607,18 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="panel stat">
 <div class="stat-label">Total requests</div>
 <div class="stat-value" id="statTotalRequests">—</div>
-<div class="stat-note" id="statWindowNote">Window: last hour</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Provider-reported tokens</div>
 <div class="stat-value" id="statTokens">—</div>
-<div class="stat-note" id="tokenMetricNote">Estimated and legacy-unknown token counts are excluded.</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Error rate</div>
 <div class="stat-value" id="statErrorRate">—</div>
-<div class="stat-note">4xx/5xx share</div>
 </div>
 <div class="panel stat">
 <div class="stat-label">Average latency</div>
 <div class="stat-value" id="statAvgLatency">—</div>
-<div class="stat-note">Completed requests</div>
 </div>
 </div>
 <div class="panel">
@@ -1650,9 +1634,6 @@ td { font-size:12.5px; line-height:1.5; }
 </div>
 <div class="panel-body">
 <div id="chartBars" style="height:170px;display:flex;align-items:end;gap:8px;padding:10px 4px 22px;border-bottom:1px solid #2b3034"></div>
-<div style="display:flex;justify-content:space-between;color:#66727a;font-size:9px;padding-top:8px">
-<span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span>
-</div>
 </div>
 </div>
 </section>
@@ -1674,39 +1655,15 @@ td { font-size:12.5px; line-height:1.5; }
 <th>REQUEST ID</th>
 <th>MODEL</th>
 <th>ROUTE</th>
+<th>AGENT</th>
+<th>USER</th>
+<th>SESSION</th>
 <th>LATENCY</th>
 <th>STATUS</th>
 <th>ACTION</th>
 </tr>
 </thead>
 <tbody id="logsTable"></tbody>
-</table>
-</div>
-</div>
-<div class="panel">
-<div class="panel-head">
-<div>
-<div class="panel-title">Server log files</div>
-
-
-</div>
-<div style="display:flex;gap:7px;align-items:center">
-<select class="select" id="logFile" style="min-width:190px">
-<option value="access">access.jsonl</option>
-<option value="gateway">gateway.jsonl</option>
-</select>
-<button class="btn small" id="logFileRefresh">↻ Tail</button>
-</div>
-</div>
-<div class="table-wrap" style="border:0;max-height:420px;overflow:auto">
-<table>
-<thead>
-<tr>
-<th style="width:88px">LINE</th>
-<th>CONTENT</th>
-</tr>
-</thead>
-<tbody id="fileLogTable"></tbody>
 </table>
 </div>
 </div>
@@ -1723,10 +1680,9 @@ td { font-size:12.5px; line-height:1.5; }
 <table>
 <thead>
 <tr>
-<th>SESSION ID</th><th>USER ID</th><th>REQUESTS</th>
-<th>REMOTE ADDRESS</th>
-<th>USER AGENT</th>
+<th>SESSION ID</th><th>USER</th><th>KIND</th><th>MESSAGES</th>
 <th>OPENED</th>
+<th>EXPIRES</th>
 <th>STATUS</th>
 </tr>
 </thead>
@@ -1762,7 +1718,7 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="page-head">
 <div>
 <h1 class="page-title">API Console</h1>
-</div><span class="tag green">LIVE</span>
+</div>
 </div>
 <div class="panel">
 <div class="panel-head">
@@ -1772,7 +1728,6 @@ td { font-size:12.5px; line-height:1.5; }
 <div class="form-grid">
 <div class="form-row"><label>HTTP METHOD</label><select class="field" id="apiMethod"></select></div>
 <div class="form-row"><label>API PATH (LIVE ROUTES)</label><select class="field mono" id="apiPath"></select></div><div class="form-row"><label>MODEL</label><select class="field mono" id="apiModel"></select></div>
-<div class="form-row full"><div class="sub" id="apiRouteHelp">Loading API routes…</div></div>
 <div class="form-row full"><label>JSON BODY</label><textarea class="field mono" id="apiBody" placeholder="JSON request body"></textarea>
 </div>
 <div class="form-row full" style="display:flex;gap:7px"><button class="btn green" id="apiSend">Run request</button><button class="btn" id="apiClear">Clear</button></div>
@@ -1824,12 +1779,13 @@ td { font-size:12.5px; line-height:1.5; }
 </div>
 </div>
 <div class="panel" style="margin-top:14px"><div class="panel-head"><div><div class="panel-title">Admin API authentication</div></div></div><div class="panel-body"><div class="form-grid"><div class="form-row"><label>AUTH REQUIRED</label><select class="field" id="adminAuthEnabled"><option value="false">False · open</option><option value="true">True · key required</option></select></div><div class="form-row"><label>REGISTERED ADMIN KEY</label><select class="field" id="adminKeySelect"><option value="">Select key / use token below</option></select></div><div class="form-row full"><label>ADD / IMPORT ADMIN KEY (SECRET SHOWN ONCE)</label><div style="display:flex;gap:7px"><input class="field" id="adminKeyName" placeholder="Key label"/><input class="field" id="adminKeyImport" placeholder="Paste existing key or leave blank to generate" type="password"/><button class="btn" id="adminKeyCreate">Add key</button></div></div><div class="form-row full"><div class="sub" id="adminKeyList">Loading keys…</div></div><div class="form-row full"><button class="btn green" id="saveAdminAuth">Save authentication mode</button></div></div></div></div>
-</section></main></div>
-
+</section>
 <section class="view" id="view-services"><div class="page-head"><div><h1 class="page-title">Service Mapping</h1></div><button class="btn small" onclick="loadAyServices()">Refresh</button></div><div id="ayServicesBox"></div></section>
 <section class="view" id="view-agents"><div class="page-head"><div><h1 class="page-title">Agents</h1></div><button class="btn small" onclick="loadAyAgents()">Refresh</button></div><div class="panel"><div class="panel-body" id="ayAgentsBox"></div></div></section>
 <section class="view" id="view-connectors"><div class="page-head"><div><h1 class="page-title">Connectors</h1></div><button class="btn small" onclick="loadAyConnectors()">Refresh</button></div><div id="ayConnectorsBox"></div></section>
 <section class="view" id="view-conversations"><div class="page-head"><div><h1 class="page-title">Sessions &amp; Conversations</h1></div><button class="btn small" onclick="loadAyConversations()">Refresh</button></div><div id="ayConversationsBox"></div></section>
+
+</main></div>
 
 </div>
 
@@ -1871,7 +1827,6 @@ td { font-size:12.5px; line-height:1.5; }
             auth: 'zg.auth',
             timeout: 'zg.timeout',
             statsWindow: 'zg.statsWindow',
-            logFile: 'zg.logFile',
             memoryProject: 'zg.memoryProject'
         };
         const state = {
@@ -1882,9 +1837,8 @@ td { font-size:12.5px; line-height:1.5; }
             ws: null, wsRetry: 0, pingTimer: null, reconnectTimer: null,
             connected: false, lastUpdate: null, metrics: null, system: null, mcp: null, memory: null,
             modelStatsWindow: 3600000,
-            logTail: null, logName: 'access'
         };
-        let models = [], providers = [], requests = [], sessions = [], runtime = [], modelStats = [], loaded = new Set();
+        let models = [], providers = [], requests = [], sessions = [], runtime = [], modelStats = [], users = [], loaded = new Set();
         let apiRouteDocs = [];
         let providerKinds = [], providerTransports = [], connectorCatalog = [];
 
@@ -1979,8 +1933,6 @@ td { font-size:12.5px; line-height:1.5; }
             if (timeout >= 1000) state.timeout = timeout;
             const statsWindow = Number(AdminState.get(ADMIN_PREF_KEYS.statsWindow));
             if (statsWindow > 0) state.modelStatsWindow = statsWindow;
-            const logFile = AdminState.get(ADMIN_PREF_KEYS.logFile);
-            if (logFile) state.logName = logFile;
             const project = AdminState.get(ADMIN_PREF_KEYS.memoryProject);
             if (project && $('#memoryProject') && !$('#memoryProject').value) $('#memoryProject').value = project;
         }
@@ -1991,7 +1943,6 @@ td { font-size:12.5px; line-height:1.5; }
             $('#timeout').value = String(state.timeout);
             $('#chatBase').value = ZCAdmin.chatBaseUrl();
             if ($('#modelStatsWindow')) $('#modelStatsWindow').value = String(state.modelStatsWindow);
-            if ($('#logFile')) $('#logFile').value = state.logName;
         }
         function applyAdminClient() { ZCAdmin.configure({ baseUrl: state.base, token: state.token, authMode: state.authMode, timeout: state.timeout }); }
         applyAdminClient();
@@ -2012,7 +1963,6 @@ td { font-size:12.5px; line-height:1.5; }
             const method=$('#apiMethod').value, matching=apiRouteDocs.filter(r=>r.method===method);
             const paths=matching.flatMap(r=>ZCAdmin.expandRoute(r,{providers,users}));
             const select=$('#apiPath'), old=select.value; select.innerHTML=paths.map(r=>`<option value="${esc(r.path)}">${esc(r.path)}</option>`).join(''); if(paths.some(r=>r.path===old))select.value=old; else if(paths.length)select.value=paths[0].path;
-            const selected=paths.find(r=>r.path===select.value); $('#apiRouteHelp').textContent=selected?selected.purpose+(selected.body?' · JSON body required':''):'No route for this method.';
         }
         function applyRouteBody() {
             const path=$('#apiPath').value, selectedModel=$('#apiModel').value||'', embeddingModel=(models.find(m=>m.caps.includes('embeddings'))||{}).id||selectedModel;
@@ -2045,7 +1995,7 @@ td { font-size:12.5px; line-height:1.5; }
             const schema = body.schema || {};
             providerKinds = schema.kinds || [];
             providerTransports = schema.transports || [];
-            providers = (body.providers || []).map(p => ({ id: p.id, name: p.name, kind: p.type, type: p.type, url: p.baseUrl || '', baseUrl: p.baseUrl || '', socket: p.socketPath || '', socketPath: p.socketPath || '', count: (p.models || []).length, models: p.models || [], enabled: !!p.enabled, transport: p.socketPath ? 'uds' : 'http', notes: '', source: p.source || 'db', authenticated: !!p.hasKey, apiKeyEnv: '', lastError: '', defaultContextLength: null, timeout: 0, providerEnabled: !!p.enabled }));
+            providers = (body.providers || []).map(p => ({ id: p.id, name: p.name, kind: p.type, type: p.type, url: p.baseUrl || '', baseUrl: p.baseUrl || '', socket: p.socketPath || '', socketPath: p.socketPath || '', count: typeof p.models === 'number' ? p.models : (p.modelList || p.models || []).length, models: p.modelList || (Array.isArray(p.models) ? p.models : []), enabled: !!p.enabled, transport: p.socketPath ? 'uds' : 'http', notes: '', source: p.source || 'db', authenticated: !!p.hasKey, apiKeyEnv: '', lastError: '', defaultContextLength: null, timeout: 0, providerEnabled: !!p.enabled }));
             renderProviders(); renderDashboard();
         }
 
@@ -2083,10 +2033,6 @@ td { font-size:12.5px; line-height:1.5; }
             const mode = $('#memoryMode');
             if (mode) { mode.textContent = slug || 'no project'; mode.className = 'tag ' + (slug ? 'green' : 'red'); }
             if (!slug) {
-                set('memoryModeNote', 'Enter a project slug and press Load');
-                set('memoryEntries', '-'); set('memoryBytes', '-');
-                set('memoryHits', '-'); set('memoryHitRate', 'last accessed -');
-                set('memoryDbSize', '-'); set('memoryWalSize', 'sessions');
                 $('#memoryEntriesTable').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#7b878e">No project selected.</td></tr>';
                 return;
             }
@@ -2095,13 +2041,9 @@ td { font-size:12.5px; line-height:1.5; }
             const session = st.current_session || {};
             const index = st.session_index || {};
             const recent = Array.isArray(st.recent_context) ? st.recent_context.slice().reverse() : [];
-            set('memoryModeNote', 'Project: ' + slug);
             set('memoryEntries', session.id ? String(session.message_count || 0) + ' msgs' : 'no session');
-            set('memoryBytes', session.id ? 'session ' + String(session.id).slice(0, 10) : 'started -');
             set('memoryHits', String(index.total_sessions || 0));
-            set('memoryHitRate', 'last accessed ' + (index.last_accessed ? rel(index.last_accessed) : '-'));
             set('memoryDbSize', String(index.total_archived || 0));
-            set('memoryWalSize', 'sessions archived');
             $('#memoryEntriesTable').innerHTML = recent.length
                 ? recent.map(c => '<tr><td>' + esc(rel(c.timestamp)) + '</td><td class="mono" style="font-size:11px">' + esc(String(c.session_id || '').slice(0, 12)) + '</td><td>' + esc(c.summary || '-') + '</td><td>' + ((c.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join(' ') || '-') + '</td></tr>').join('')
                 : '<tr><td colspan="4" style="text-align:center;color:#7b878e">No archived context for this project yet.</td></tr>';
@@ -2110,33 +2052,35 @@ td { font-size:12.5px; line-height:1.5; }
         async function loadRequests() {
             const body = await ZCAdmin.stats();
             requests = (body.recentRequests || []).map(r => {
-                const st = /^\d+$/.test(String(r.status || '')) ? Number(r.status) : (r.status ? 0 : 200);
-                return { request_id: 'req-' + r.id, model_id: r.model || '', provider_id: r.provider || '', status: st, error_code: st === 0 ? String(r.status || '') : '', ts: r.at || '', duration_ms: r.ms || 0, stream: false, route: r.route || '', agent: r.agent || '', user_id: r.user_id || '' };
+                const st = /^\d+$/.test(String(r.status || '')) ? Number(r.status) : (r.status === 'ok' ? 200 : r.status ? 500 : 200);
+                return { request_id: 'req-' + r.id, model_id: r.model || '', provider_id: r.provider || '', status: st, error_code: st >= 400 && !/^\d+$/.test(String(r.status || '')) ? String(r.status || '') : '', ts: r.at || '', duration_ms: r.ms || 0, stream: false, route: r.route || '', agent: r.agent || '', user_id: r.user_id || '', session_id: r.session_id || '', conversation_id: r.conversation_id || '' };
             });
             renderLogs(); renderActivity(); renderDashboard();
         }
 
         async function loadSessions() {
-            const body = await ZCAdmin.sessions();
-            sessions = (body.sessions || []).map(s => ({ id: s.id, remote_addr: '', user_agent: s.editor || '', opened_at: s.created_at, closed_at: null, frames: s.messages || 0, last_sent_at: 0, client_id: s.client_id, model: s.model }));
+            const body = await ZCAdmin.conversations.sessions();
+            sessions = [];
+            for (const g of body.users || []) {
+                for (const s of g.loginSessions || []) sessions.push({ id: s.id || g.user.id, user_id: g.user.name || g.user.id, kind: 'login', opened_at: s.createdAt, expires_at: s.expiresAt, active: !!s.active, requests: 0 });
+                for (const s of g.connectSessions || []) sessions.push({ id: s.id || g.user.id, user_id: g.user.name || g.user.id, kind: 'connect', opened_at: s.created_at || s.createdAt || 0, expires_at: 0, active: true, requests: s.messages || 0, model: s.model || '' });
+                for (const c of g.conversations || []) sessions.push({ id: c.id, user_id: g.user.name || g.user.id, kind: 'conversation', opened_at: c.createdAt || c.updatedAt, expires_at: 0, active: true, requests: c.messageCount || 0 });
+            }
+            sessions.sort((a, b) => (b.opened_at || 0) - (a.opened_at || 0));
             renderSessions(); renderDashboard();
         }
 
         async function loadMetrics() {
             const body = await ZCAdmin.stats();
             const t = body.totals || {};
-            metrics = { totals: { calls: t.requests || 0, errors: t.errors || 0, prompt_tokens: t.tokensIn || 0, completion_tokens: t.tokensOut || 0, avg_ms: null, aborted: 0 }, window_ms: 3600000 };
-            renderMetrics();
+            state.metrics = { models: (body.models || []).map(m => ({ provider_id: m.provider || '', model_id: m.model || '', calls: m.calls || 0, avg_ms: null })), totals: { calls: t.requests || 0, errors: t.errors || 0, prompt_tokens: t.tokensIn || 0, completion_tokens: t.tokensOut || 0, avg_ms: null, aborted: 0 }, window_ms: 3600000 };
+            renderMetrics(); renderDashboard();
         }
 
         async function loadModelStats() {
             const body = await ZCAdmin.stats();
             modelStats = (body.models || []).map(m => ({ id: m.model || '', model: m.model || '', calls: m.calls || 0, tokens: (m.tokens_in || 0) + (m.tokens_out || 0), errors: m.errors || 0 }));
             renderModelStats(); renderDashboard();
-        }
-
-        async function loadLogFile() {
-            toast('Log file viewing is not available on this gateway — server logs live on the host, not behind the API.');
         }
 
         async function loadMcp() {
@@ -2174,9 +2118,6 @@ td { font-size:12.5px; line-height:1.5; }
                 if (!silent) toast('Load failed: ' + (first && first.message ? first.message : 'gateway unreachable'));
             }
             await loadRuntime().catch(() => { });
-            if ($('#view-logs') && $('#view-logs').classList.contains('active')) {
-                await loadLogFile().catch(() => { });
-            }
         }
 
         function setConnected(ok) {
@@ -2195,7 +2136,6 @@ td { font-size:12.5px; line-height:1.5; }
             $('#statGateway').innerHTML = ok
                 ? '<span class="tag green"><span class="dot"></span> Online</span>'
                 : '<span class="tag red"><span class="dot"></span> Offline</span>';
-            $('#statGatewayNote').textContent = ok ? (state.system ? 'uptime ' + Math.round((state.system.uptime_ms || 0) / 1000) + 's · v' + state.system.identity.version : 'Connected') : 'No response from ' + state.base;
         }
 
         // --------------------------------------------------------- websocket ---
@@ -2239,7 +2179,7 @@ td { font-size:12.5px; line-height:1.5; }
             if (view === 'users') loadUsers().catch(e => toast('Users failed: ' + e.message));
             if (view === 'runtime') { renderRuntime(); loadModelStats().catch(() => { }); }
             if (view === 'memory') loadMemory().catch(e => toast('Memory failed: ' + e.message));
-            if (view === 'logs') { renderLogs(); loadLogFile().catch(() => { }); }
+            if (view === 'logs') { renderLogs(); loadRequests().catch(() => { }); }
             if (view === 'sessions') renderSessions();
             if (view === 'activity') renderActivity();
             if (view === 'chat') populateChatModels();
@@ -2299,13 +2239,13 @@ td { font-size:12.5px; line-height:1.5; }
             $('#usersTable').innerHTML = rows;
             $$('[data-user-disable]').forEach(b => b.onclick = async () => { try { await ZCAdmin.users.update(b.dataset.userDisable, {enabled:false}); await loadUsers() } catch(e) { toast(e.message) } });
         }
-        function userForm() { openModal('Create API user', `<div class="form-grid"><div class="form-row"><label>USERNAME</label><input class="field" id="ufName"></div><div class="form-row"><label>ROLE</label><select class="field" id="ufRole"><option value="admin">Admin</option><option value="user">User</option></select></div></div>`, [{label:'Create key',cls:'green',fn:async()=>{ const toIso=id=>$('#'+id).value?new Date($('#'+id).value).toISOString():null; const body={name:$('#ufName').value.trim(),role:$('#ufRole').value}; try { const created=await ZCAdmin.users.create(body); closeModal(); openModal('Copy this API key now', `<p class="sub">This secret is displayed once. Store it securely before closing.</p><textarea class="field mono" id="newUserKey" rows="3" readonly>${esc(created.apiKey)}</textarea><button class="btn small" id="copyUserKey">Copy key</button>`,[]); $('#copyUserKey').onclick=()=>navigator.clipboard.writeText(created.apiKey).then(()=>toast('API key copied')); await loadUsers() } catch(e) { toast('Create user failed: '+e.message) } }}]) }
+        function userForm() { openModal('Create API user', `<div class="form-grid"><div class="form-row"><label>USERNAME</label><input class="field" id="ufName"></div><div class="form-row"><label>ROLE</label><select class="field" id="ufRole"><option value="admin">Admin</option><option value="user">User</option></select></div></div>`, [{label:'Create key',cls:'green',fn:async()=>{ const toIso=id=>$('#'+id).value?new Date($('#'+id).value).toISOString():null; const body={name:$('#ufName').value.trim(),role:$('#ufRole').value}; try { const created=await ZCAdmin.users.create(body); closeModal(); openModal('Copy this API key now', `<textarea class="field mono" id="newUserKey" rows="3" readonly>${esc(created.apiKey)}</textarea><button class="btn small" id="copyUserKey">Copy key</button>`,[]); $('#copyUserKey').onclick=()=>navigator.clipboard.writeText(created.apiKey).then(()=>toast('API key copied')); await loadUsers() } catch(e) { toast('Create user failed: '+e.message) } }}]) }
 
         function renderProviders() {
             const q = ($('#providerSearch')?.value || '').toLowerCase();
             const f = $('#providerFilter')?.value || 'all';
             const list = providers.filter(p => (p.id + ' ' + p.kind + ' ' + p.url).toLowerCase().includes(q) && (f === 'all' || (f === 'enabled' ? p.enabled : !p.enabled)));
-            $('#providersTable').innerHTML = list.map(p => `<tr><td><div class="item-name">${esc(p.id)}</div><div class="item-sub mono">${esc(p.source || 'env')}${p.lastError ? ' · ' + esc(p.lastError) : ''}</div></td><td><span class="tag">${esc(p.kind)}</span></td><td class="mono" style="font-size:9px">${esc(p.url)}${p.socket ? '<br>' + esc(p.socket) : ''}</td><td>${p.count} model${p.count === 1 ? '' : 's'}</td><td>${p.enabled ? '<span class="tag green"><span class="dot"></span> Enabled</span>' : '<span class="tag red">Disabled</span>'}</td><td><div class="row-actions"><button class="btn small" data-provider-detail="${esc(p.id)}">View</button><button class="btn small" data-provider-edit="${esc(p.id)}">Edit</button><button class="btn small" data-provider-toggle="${esc(p.id)}">${p.enabled ? 'Disable' : 'Enable'}</button><button class="btn small" data-provider-sync="${esc(p.id)}">Sync</button>${p.source === 'admin' ? `<button class="btn small danger" data-provider-delete="${esc(p.id)}">Delete</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="6"><div class="empty">No providers match this filter.</div></td></tr>';
+            $('#providersTable').innerHTML = list.map(p => `<tr><td><div class="item-name">${esc(p.id)}</div>${p.lastError ? `<div class="item-sub mono">${esc(p.lastError)}</div>` : ''}</td><td><span class="tag">${esc(p.kind)}</span></td><td class="mono" style="font-size:9px">${esc(p.url || p.socket || '—')}</td><td>${p.count} model${p.count === 1 ? '' : 's'}</td><td>${p.enabled ? '<span class="tag green"><span class="dot"></span> Enabled</span>' : '<span class="tag red">Disabled</span>'}</td><td><div class="row-actions"><button class="btn small" data-provider-detail="${esc(p.id)}">View</button><button class="btn small" data-provider-edit="${esc(p.id)}">Edit</button><button class="btn small" data-provider-toggle="${esc(p.id)}">${p.enabled ? 'Disable' : 'Enable'}</button><button class="btn small" data-provider-sync="${esc(p.id)}">Sync</button>${p.source === 'admin' ? `<button class="btn small danger" data-provider-delete="${esc(p.id)}">Delete</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="6"><div class="empty">No providers match this filter.</div></td></tr>';
             $('#providerCount').textContent = list.length + ' provider' + (list.length === 1 ? '' : 's');
             $$('[data-provider-detail]').forEach(b => b.onclick = () => providerDetail(b.dataset.providerDetail));
             $$('[data-provider-edit]').forEach(b => b.onclick = () => providerForm(b.dataset.providerEdit));
@@ -2383,7 +2323,6 @@ td { font-size:12.5px; line-height:1.5; }
             $('#runtimeState').textContent = runtime.length ? reachable + '/' + runtime.length + ' reachable' : '—';
             $('#runtimeState').className = 'tag ' + (reachable === runtime.length && runtime.length ? 'green' : runtime.length ? 'amber' : '');
             $('#runtimeLastRead').textContent = new Date().toLocaleTimeString();
-            $('#runtimeLogNote').textContent = [...new Set(runtime.map(r => r.kind).filter(Boolean))].join(' · ') || 'Live probe per provider';
             if (state.system && state.system.logs) {
                 $('#runtimeLogDir').textContent = state.system.logs.dir || '—';
                 $('#dashLogDir').textContent = state.system.logs.dir || '—';
@@ -2405,12 +2344,12 @@ td { font-size:12.5px; line-height:1.5; }
             $('#modelStatsTable').innerHTML = rows.map(r => {
                 const tokens = (r.prompt_tokens || 0) + (r.completion_tokens || 0);
                 return `<tr>
-                    <td><div class="item-name mono">${esc(r.id)}</div><div class="item-sub">${known.has(r.id) ? (r.calls ? 'answered ' + num(r.calls) + ' request(s)' : 'no traffic in this window') : 'historical · no longer in the catalogue'}</div></td>
+                    <td><div class="item-name mono">${esc(r.id)}</div></td>
                     <td class="mono">${num(r.calls)}${r.aborted ? `<div class="item-sub">${num(r.aborted)} aborted</div>` : ''}</td>
                     <td>${r.errors ? `<span class="tag red" title="HTTP >= 400, client aborts excluded">${num(r.errors)}</span>` : '<span class="tag green">0</span>'}</td>
                     <td class="mono">${r.avg_ms === null ? '—' : ms(r.avg_ms)}</td>
                     <td class="mono">${r.max_ms === null ? '—' : ms(r.max_ms)}</td>
-                    <td class="mono">${tokens ? num(tokens) : '—'}<div class="item-sub">reported · ${num(r.prompt_tokens || 0)} in / ${num(r.completion_tokens || 0)} out</div><div class="item-sub">estimate ${num((r.estimated_prompt_tokens || 0) + (r.estimated_completion_tokens || 0))}</div></td>
+                    <td class="mono">${tokens ? num(tokens) : '—'}</td>
                     <td>${r.last_ts ? esc(rel(r.last_ts)) : '—'}<div class="item-sub mono">${r.last_ts ? esc(clock(r.last_ts)) : ''}</div></td>
                     <td><div class="row-actions"><button class="btn small" data-model-test="${esc(r.id)}">Test</button><button class="btn small" data-model-log="${esc(r.id)}">Logs</button></div></td>
                 </tr>`;
@@ -2419,7 +2358,6 @@ td { font-size:12.5px; line-height:1.5; }
             const active = modelStats.filter(r => (r.calls || 0) > 0).length;
             const days = Math.round(state.modelStatsWindow / 86400000);
             const windowLabel = state.modelStatsWindow >= 86400000 ? (days === 1 ? '24 h' : days + ' days') : Math.round(state.modelStatsWindow / 60000) + ' min';
-            $('#modelStatsSummary').textContent = `${num(calls)} request(s) across ${active} model(s) · ${windowLabel} window · latency measured by the gateway`;
             $$('[data-model-test]').forEach(b => b.onclick = () => {
                 go('chat');
                 if ($('#chatModel')) $('#chatModel').value = b.dataset.modelTest;
@@ -2432,41 +2370,14 @@ td { font-size:12.5px; line-height:1.5; }
             });
         }
 
-        // Tail of a real file under server/logs/. The gateway reads at most the
-        // last 512 KiB, so a multi-megabyte log never lands in the browser.
-        function renderFileLog() {
-            const body = state.logTail;
-            const table = $('#fileLogTable');
-            if (!table) return;
-            if (!body) { table.innerHTML = '<tr><td colspan="2"><div class="empty">Choose a file and press Tail.</div></td></tr>'; return; }
-            $('#logFilePath').textContent = body.path || '—';
-            $('#logFileMeta').textContent = body.missing
-                ? 'File does not exist yet — it is created on the first matching event.'
-                : `${(body.bytes / 1024).toFixed(1)} KiB · modified ${body.mtime ? new Date(body.mtime).toLocaleString() : '—'} · showing last ${(body.lines || []).length} line(s)`;
-            const lines = body.lines || [];
-            table.innerHTML = lines.map((raw, i) => {
-                let parsed = null; try { parsed = JSON.parse(raw) } catch { }
-                const status = parsed && typeof parsed.status === 'number' ? parsed.status : null;
-                const level = parsed && parsed.level ? parsed.level : null;
-                const tone = status !== null ? (status < 400 ? 'green' : 'red') : level === 'error' ? 'red' : level === 'warn' ? 'amber' : '';
-                const label = status !== null ? 'HTTP ' + status : level ? level.toUpperCase() : '';
-                const summary = parsed && parsed.event === 'http.request'
-                    ? `${parsed.method} ${parsed.path} · ${parsed.duration_ms} ms · req ${String(parsed.request_id || '—').slice(0, 8)} · ${parsed.provider_id || '—'}/${parsed.model_id || '—'}`
-                    : parsed && parsed.event
-                        ? `${parsed.event}${parsed.message ? ' · ' + parsed.message : ''}${parsed.requestId ? ' · req ' + String(parsed.requestId).slice(0, 8) : ''}`
-                        : '';
-                return `<tr><td class="mono" style="color:#78858b;vertical-align:top">${i + 1}</td><td style="vertical-align:top"><div style="display:flex;gap:6px;align-items:center;margin-bottom:3px">${label ? `<span class="tag ${tone}">${esc(label)}</span>` : ''}${summary ? `<span class="item-sub" style="margin:0">${esc(summary)}</span>` : ''}</div><div class="mono" style="font-size:10px;color:#9aa6ac;white-space:pre-wrap;word-break:break-all" title="${esc(raw)}">${esc(raw.length > 600 ? raw.slice(0, 600) + '…' : raw)}</div></td></tr>`;
-            }).join('') || '<tr><td colspan="2"><div class="empty">File is empty.</div></td></tr>';
-        }
-
         function renderLogs() {
             const q = ($('#logSearch')?.value || '').toLowerCase();
-            const list = requests.filter(r => [r.request_id, r.model_id, r.provider_id, (r.provider_id || '') + '/' + (r.model_id || ''), String(r.status), r.error_code].join(' ').toLowerCase().includes(q));
+            const list = requests.filter(r => [r.request_id, r.model_id, r.provider_id, (r.provider_id || '') + '/' + (r.model_id || ''), String(r.status), r.error_code, r.route, r.agent, r.user_id, r.session_id, r.conversation_id].join(' ').toLowerCase().includes(q));
             $('#logsTable').innerHTML = list.map(r => {
                 const ok = r.status < 400;
-                const route = 'chat completions' + (r.stream ? ' · stream' : '');
-                return `<tr><td class="mono">${esc(clock(r.ts))}</td><td class="mono">${esc(r.request_id.slice(0, 12))}</td><td class="mono">${esc((r.provider_id || '?') + '/' + (r.model_id || '?'))}</td><td class="mono">${esc(route)}</td><td>${esc(ms(r.duration_ms))}</td><td><span class="tag ${ok ? 'green' : 'red'}">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</span></td><td><button class="btn small" data-log="${esc(r.request_id)}">Inspect</button></td></tr>`;
-            }).join('') || '<tr><td colspan="7"><div class="empty">No request rows yet. Send a chat completion request and refresh.</div></td></tr>';
+                const route = r.route || '—';
+                return `<tr><td class="mono">${esc(clock(r.ts))}</td><td class="mono">${esc(r.request_id)}</td><td class="mono">${esc((r.provider_id || '—') + '/' + (r.model_id || '—'))}</td><td class="mono">${esc(route)}</td><td class="mono">${esc(r.agent || '—')}</td><td class="mono">${esc(r.user_id || '—')}</td><td class="mono">${esc(r.session_id || r.conversation_id || '—')}</td><td>${esc(ms(r.duration_ms))}</td><td><span class="tag ${ok ? 'green' : 'red'}">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</span></td><td><button class="btn small" data-log="${esc(r.request_id)}">Inspect</button></td></tr>`;
+            }).join('') || '<tr><td colspan="10"><div class="empty">No requests</div></td></tr>';
             $$('[data-log]').forEach(b => b.onclick = () => {
                 const r = requests.find(x => x.request_id === b.dataset.log); if (!r) return;
                 openModal('Request details', `<div class="detail-grid"><div class="detail-cell" style="grid-column:span 2"><div class="k">REQUEST ID</div><div class="v mono">${esc(r.request_id)}</div></div><div class="detail-cell"><div class="k">STATUS</div><div class="v">${esc(r.status)}${r.error_code ? ' · ' + esc(r.error_code) : ''}</div></div><div class="detail-cell"><div class="k">PROVIDER</div><div class="v">${esc(r.provider_id || '—')}</div></div><div class="detail-cell"><div class="k">MODEL</div><div class="v mono">${esc(r.model_id || '—')}</div></div><div class="detail-cell"><div class="k">STREAM</div><div class="v">${r.stream ? 'yes' : 'no'}</div></div><div class="detail-cell"><div class="k">DURATION</div><div class="v">${esc(ms(r.duration_ms))}</div></div><div class="detail-cell"><div class="k">TTFB</div><div class="v">${esc(ms(r.ttfb_ms))}</div></div><div class="detail-cell"><div class="k">CHUNKS</div><div class="v">${esc(r.chunk_count ?? '—')}</div></div><div class="detail-cell"><div class="k">PROMPT TOKENS</div><div class="v">${esc(r.prompt_tokens ?? '—')}</div></div><div class="detail-cell"><div class="k">COMPLETION TOKENS</div><div class="v">${esc(r.completion_tokens ?? '—')}</div></div><div class="detail-cell"><div class="k">SESSION</div><div class="v mono">${esc(r.session_id || '—')}</div></div><div class="detail-cell"><div class="k">TIME</div><div class="v">${esc(r.ts)}</div></div></div>`);
@@ -2474,7 +2385,10 @@ td { font-size:12.5px; line-height:1.5; }
         }
 
         function renderSessions() {
-            $('#sessionsTable').innerHTML = sessions.map(s => `<tr><td class="mono">${esc(s.id.slice(0, 12))}</td><td class="mono">${esc(s.remote_addr || '—')}</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.user_agent || '')}">${esc(s.user_agent || '—')}</td><td>${esc(clock(s.opened_at))}</td><td>${s.closed_at ? '<span class="tag">Closed</span>' : '<span class="tag green"><span class="dot"></span> Open</span>'}<div class="item-sub">${esc(s.frames)} frames${s.last_sent_at ? ' · ' + esc(rel(s.last_sent_at)) : ''}</div></td></tr>`).join('') || '<tr><td colspan="5"><div class="empty">No admin sessions recorded.</div></td></tr>';
+            const q = ($('#sessionSearch')?.value || '').toLowerCase();
+            const uf = ($('#sessionUserFilter')?.value || '').toLowerCase();
+            const list = sessions.filter(s => (!q || (s.id + ' ' + s.user_id + ' ' + s.kind).toLowerCase().includes(q)) && (!uf || String(s.user_id).toLowerCase().includes(uf)));
+            $('#sessionsTable').innerHTML = list.map(s => `<tr><td class="mono">${esc(String(s.id).slice(0, 18))}</td><td>${esc(s.user_id)}</td><td><span class="tag">${esc(s.kind)}</span></td><td class="mono">${num(s.requests)}</td><td>${s.opened_at ? esc(new Date(s.opened_at).toLocaleString()) : '—'}</td><td>${s.expires_at ? esc(new Date(s.expires_at).toLocaleString()) : '—'}</td><td>${s.active ? '<span class="tag green"><span class="dot"></span> Active</span>' : '<span class="tag">Closed</span>'}</td></tr>`).join('') || '<tr><td colspan="7"><div class="empty">No sessions</div></td></tr>';
         }
 
         function renderActivity() {
@@ -2489,9 +2403,7 @@ td { font-size:12.5px; line-height:1.5; }
             const totals = (state.metrics && state.metrics.totals) || null;
             $('#statModels').textContent = models.filter(m => m.providerEnabled).length;
             $('#statProviders').innerHTML = providers.filter(p => p.enabled).length + ' <span style="font-size:10px;color:#78858b;font-weight:500">/ ' + providers.length + '</span>';
-            $('#statProvidersNote').textContent = providers.filter(p => p.enabled).length + ' enabled · ' + providers.length + ' registered';
             $('#statRequests').textContent = totals ? num(totals.calls) : '—';
-            $('#statRequestsNote').textContent = totals ? 'Last hour · ' + num(totals.errors) + ' errors · ' + num(totals.aborted) + ' aborted' : 'Waiting for gateway…';
             $('#lastUpdate').textContent = state.lastUpdate ? state.lastUpdate.toLocaleTimeString() : 'never';
             const logDir = state.system && state.system.logs ? state.system.logs.dir : '';
             if (logDir) {
@@ -2503,8 +2415,8 @@ td { font-size:12.5px; line-height:1.5; }
             // relabel itself as an hour.
             const top = ((state.metrics && state.metrics.models) || []).slice().sort((a, b) => (b.calls || 0) - (a.calls || 0))[0];
             $('#dashTopModel').textContent = top && top.calls
-                ? top.provider_id + '/' + top.model_id + ' · ' + num(top.calls) + ' req · ' + ms(top.avg_ms)
-                : 'no traffic in the last hour';
+                ? (top.provider_id ? top.provider_id + '/' : '') + top.model_id + ' · ' + num(top.calls) + ' req · ' + ms(top.avg_ms)
+                : '—';
             const recent = requests.slice(0, 5).map(r => {
                 const ok = r.status < 400;
                 return `<tr><td>${ok ? 'Request completed' : 'Request failed'}</td><td class="mono">${esc((r.provider_id || '?') + '/' + (r.model_id || '?'))}</td><td><span class="tag ${ok ? 'green' : 'red'}">${esc(r.status)}</span></td><td>${esc(rel(r.ts))}</td></tr>`;
@@ -2522,11 +2434,6 @@ td { font-size:12.5px; line-height:1.5; }
             $('#statTokens').textContent = totals ? (tokens >= 1000 ? (tokens / 1000).toFixed(1) + 'K' : num(tokens)) : '—';
             $('#statErrorRate').textContent = totals && calls ? ((errors / calls) * 100).toFixed(1) + '%' : '0.0%';
             $('#statAvgLatency').innerHTML = totals && totals.avg_ms !== null ? totals.avg_ms + '<span style="font-size:11px;color:#89949b"> ms</span>' : '—';
-            $('#statWindowNote').textContent = m ? 'Window: ' + Math.round(m.window_ms / 60000) + ' min' : 'Window: last hour';
-            if ($('#tokenMetricNote')) {
-                const estimated = totals ? (totals.estimated_prompt_tokens + totals.estimated_completion_tokens) : 0;
-                $('#tokenMetricNote').textContent = num(estimated) + ' estimated tokens shown separately in model stats; legacy-unknown excluded.';
-            }
             const buckets = (m && m.buckets ? [...m.buckets].reverse() : []);
             const peak = Math.max(1, ...buckets.map(b => b.calls));
             $('#chartBars').innerHTML = buckets.length
@@ -2537,7 +2444,7 @@ td { font-size:12.5px; line-height:1.5; }
         // ------------------------------------------------------------- chat ---
         function populateChatModels() { const sel = $('#chatModel'); if (!sel) return; const old = sel.value; sel.innerHTML = models.filter(m=>m.enabled&&m.providerEnabled).map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('') || '<option value="">no models</option>'; if (models.some(m => m.id === old)) sel.value = old }
         const chatMessages = [];
-        function paintChat() { const box = $('#chatTranscript'); box.innerHTML = chatMessages.length ? chatMessages.map(m => `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}">${esc(m.content || '')}</div>`).join('') : '<div class="chat-empty"><strong>Ready to test a model</strong>Select a model, enter a prompt, and send it. The response will appear here.</div>'; box.scrollTop = box.scrollHeight }
+        function paintChat() { const box = $('#chatTranscript'); box.innerHTML = chatMessages.length ? chatMessages.map(m => `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}">${esc(m.content || '')}</div>`).join('') : '<div class="chat-empty"></div>'; box.scrollTop = box.scrollHeight }
         async function sendChat() {
             const prompt = $('#chatPrompt').value.trim(); if (!prompt) return;
             const base = $('#chatBase').value.trim().replace(/\/$/, ''), model = $('#chatModel').value;
@@ -2590,13 +2497,7 @@ td { font-size:12.5px; line-height:1.5; }
         $('#syncAllBtn').onclick = async () => { try { await ZCAdmin.providers.sync(); toast('Provider sync done'); await loadProviders(); await loadModels(); } catch(e) { toast('Sync failed: ' + e.message); } };
         $('#runtimeRefresh').onclick = () => loadRuntime().then(() => toast('Runtime refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#metricsRefresh').onclick = () => loadMetrics().then(() => toast('Metrics refreshed')).catch(e => toast('Refresh failed: ' + e.message));
-        $('#logsRefresh').onclick = () => Promise.allSettled([loadRequests(), loadLogFile()]).then(() => toast('Request log and file tail refreshed'));
-        $('#logFile').onchange = () => {
-            state.logName = $('#logFile').value || 'access';
-            AdminState.set(ADMIN_PREF_KEYS.logFile, state.logName);
-            loadLogFile().catch(e => toast('Tail failed: ' + e.message));
-        };
-        $('#logFileRefresh').onclick = () => loadLogFile().then(() => toast('Tail refreshed')).catch(e => toast('Tail failed: ' + e.message));
+        $('#logsRefresh').onclick = () => loadRequests().then(() => toast('Request log refreshed')).catch(e => toast('Refresh failed: ' + e.message));
         $('#modelStatsWindow').onchange = () => {
             state.modelStatsWindow = Number($('#modelStatsWindow').value) || 3600000;
             AdminState.set(ADMIN_PREF_KEYS.statsWindow, String(state.modelStatsWindow));
@@ -2710,9 +2611,10 @@ td { font-size:12.5px; line-height:1.5; }
 
         // ------------------------------------------------------------- boot ---
         async function boot() {
+            let adoptedSession = false;
             if (!state.token) {
                 const adopted = sessionStorage.getItem('zc_session_token');
-                if (adopted) { state.token = adopted; state.authMode = 'bearer'; }
+                if (adopted) { state.token = adopted; state.authMode = 'bearer'; adoptedSession = true; }
             }
             applyAdminClient();
             const loaded = await AdminState.load();
@@ -2720,10 +2622,12 @@ td { font-size:12.5px; line-height:1.5; }
                 state.authMode = AdminState.detectedAuthMode;
             }
             applyStoredAdminPrefs();
+            // A login session token only works as Bearer; a stored
+            // x-api-key preference must not override it.
+            if (adoptedSession) state.authMode = 'bearer';
             applyAdminClient();
             applyAdminSettingsForm();
-            renderModels(); renderProviders(); renderRuntime(); renderModelStats(); renderFileLog(); renderLogs(); renderSessions(); renderActivity(); renderMetrics(); populateChatModels();
-            loadApiRoutes().catch(e => { $('#apiRouteHelp').textContent = 'Could not load routes: ' + e.message });
+            renderModels(); renderProviders(); renderRuntime(); renderModelStats(); renderLogs(); renderSessions(); renderActivity(); renderMetrics(); populateChatModels();
             renderTransportExample();
             refreshAll(true);
             connectWs();
@@ -2735,24 +2639,8 @@ td { font-size:12.5px; line-height:1.5; }
 </script>
 <script>
         // ── Phase AY: service mapping, agents, connectors, conversations,
-        // email/password users, model test + playground, default-password
-        // warning. Thin shell: every feature is an admin API call.
-
-        async function ayCheckDefaultPassword() {
-            try {
-                const body = await ZCAdmin.users.list();
-                const flagged = (body.users || []).filter(u => u.mustChangePassword);
-                const banner = $('#ayDefaultPwBanner');
-                if (!banner) return;
-                if (!flagged.length) { banner.style.display = 'none'; banner.innerHTML = ''; return; }
-                banner.style.display = 'block';
-                banner.innerHTML = '<strong>Warning:</strong> default password still active for ' +
-                    flagged.map(u => esc(u.role) + ' account ' + esc(u.email || u.name)).join(', ') +
-                    '. Change it now. ' + flagged.map(u =>
-                        '<button class="btn small danger" data-ay-reset-pw="' + esc(u.id) + '">Change password</button>').join(' ');
-                $$('[data-ay-reset-pw]').forEach(b => b.onclick = () => ayResetPassword(b.dataset.ayResetPw));
-            } catch (_) { }
-        }
+        // email/password users, model test + playground.
+        // Thin shell: every feature is an admin API call.
 
         async function ayResetPassword(id) {
             const pw = window.prompt('New password (at least 6 characters):');
@@ -2760,7 +2648,6 @@ td { font-size:12.5px; line-height:1.5; }
             try {
                 await ZCAdmin.users.update(id, { password: pw });
                 toast('Password changed');
-                await ayCheckDefaultPassword();
                 if (typeof loadUsers === 'function') await loadUsers().catch(() => { });
             } catch (e) { toast('Password change failed: ' + e.message); }
         }
@@ -2775,11 +2662,9 @@ td { font-size:12.5px; line-height:1.5; }
                 mustChangePassword: !!u.mustChangePassword,
             }));
             renderUsers(); renderDashboard();
-            ayCheckDefaultPassword();
         }
         function renderUsers() {
-            const rows = users.map(u => '<tr><td><div class="item-name">' + esc(u.username) + '</div>' +
-                (u.mustChangePassword ? '<div class="item-sub">default password active</div>' : '') + '</td>' +
+            const rows = users.map(u => '<tr><td><div class="item-name">' + esc(u.username) + '</div></td>' +
                 '<td>' + esc(u.email || '—') + '</td><td>' + esc(u.role) + '</td>' +
                 '<td>' + (u.enabled ? 'Enabled' : 'Disabled') + '</td>' +
                 '<td>' + (u.createdAt ? esc(new Date(u.createdAt).toLocaleString()) : '—') + '</td>' +
@@ -2839,7 +2724,9 @@ td { font-size:12.5px; line-height:1.5; }
                 }
             }
             loaded = new Set(models.filter(m => m.enabled).map(m => m.id));
-            renderModels(); renderRuntime(); renderDashboard();
+            renderModels(); renderRuntime(); renderDashboard(); populateChatModels();
+            if (typeof renderTransportExample === 'function') renderTransportExample();
+            if (typeof renderApiModels === 'function') renderApiModels();
         }
         function renderModels() {
             const q = ($('#modelSearch')?.value || '').toLowerCase(), pf = $('#modelProviderFilter')?.value || 'all', sf = $('#modelStatusFilter')?.value || 'all';
@@ -2948,7 +2835,7 @@ td { font-size:12.5px; line-height:1.5; }
                 const [catalogue, svc] = await Promise.all([ayLoadCatalogue(), ZCAdmin.services.list()]);
                 const services = svc.services || [];
                 if (!services.length) {
-                    box.innerHTML = '<div class="panel"><div class="empty"><div class="empty-icon">◇</div><strong>No services returned</strong><p>The admin API did not return any service mappings.</p></div></div>';
+                    box.innerHTML = '<div class="panel"><div class="empty">No services returned</div></div>';
                     return;
                 }
 
@@ -2971,13 +2858,13 @@ td { font-size:12.5px; line-height:1.5; }
                         return '<section class="service-provider">' +
                             '<div class="service-provider-head"><strong>' + esc(pr.id) + '</strong>' +
                             '<span class="tag ' + (pr.enabled ? 'green' : 'amber') + '">' + (pr.enabled ? 'Enabled' : 'Disabled') + '</span></div>' +
-                            (modelRows || '<div class="service-provider-empty">No models registered for this provider.</div>') +
+                            (modelRows || '<div class="service-provider-empty">No models</div>') +
                             '</section>';
                     }).join('');
 
                     const mappedSummary = (svcRow.models || []).map(m =>
                         '<span class="tag green">' + esc(m.provider) + ' / ' + esc(m.alias || m.model) + '</span>'
-                    ).join('') || '<span class="muted">No models mapped — chat-completion fallback remains available.</span>';
+                    ).join('') || '<span class="muted">—</span>';
 
                     return '<article class="panel service-card">' +
                         '<div class="panel-head service-card-head"><div class="service-card-heading">' +
@@ -2985,9 +2872,9 @@ td { font-size:12.5px; line-height:1.5; }
                         '<div class="service-mapped-count">' + mapped.size + ' mapped</div></div>' +
                         '<button class="btn green small" data-ay-service-save="' + esc(svcRow.service) + '">Save mapping</button></div>' +
                         '<div class="panel-body">' +
-                        '<div class="service-current"><span class="service-section-label">CURRENT MAPPING</span><div class="pill-row">' + mappedSummary + '</div></div>' +
-                        '<div class="service-section-label provider-section-label">AVAILABLE PROVIDER MODELS</div>' +
-                        '<div class="service-provider-grid">' + (providerGroups || '<div class="empty">No provider models available. Add or sync a provider first.</div>') + '</div>' +
+                        '<div class="service-current"><div class="pill-row">' + mappedSummary + '</div></div>' +
+                        '' +
+                        '<div class="service-provider-grid">' + (providerGroups || '<div class="empty">No provider models</div>') + '</div>' +
                         '</div></article>';
                 }).join('');
 
@@ -3029,7 +2916,7 @@ td { font-size:12.5px; line-height:1.5; }
                     '<option value="' + esc(m.model) + '">' + esc(pr.id) + ' / ' + esc(m.alias || m.model) + ' (' + esc(m.model) + ')</option>')).join('');
                 box.innerHTML = '<div class="table-wrap" style="border:0"><table><thead><tr><th>AGENT</th><th>ALIAS</th><th>CURRENT MODEL</th><th>MAP TO MODEL</th><th>ACTION</th></tr></thead><tbody>' +
                     (body.agents || []).map(a =>
-                        '<tr><td><div class="item-name">' + esc(a.name || a.id) + '</div><div class="item-sub">' + esc(a.id) + '</div></td>' +
+                        '<tr><td><div class="item-name">' + esc(a.name || a.id) + '</div></td>' +
                         '<td>' + esc(a.alias || '—') + '</td><td class="mono">' + esc(a.model || '—') + '</td>' +
                         '<td><select class="field" id="ay-agent-model-' + esc(a.id) + '">' + options + '</select></td>' +
                         '<td><button class="btn small green" data-ay-agent-save="' + esc(a.id) + '">Save</button></td></tr>').join('') +
@@ -3066,9 +2953,7 @@ td { font-size:12.5px; line-height:1.5; }
                 const cards = (list.connectors || []).map(c => {
                     const fields = connectorFields(c.name);
                     return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
-                        '<div class="panel-title">' + esc(c.name) + '</div>' +
-                        '<div class="item-sub">' + (c.connected ? 'Connected (shared/admin)' : 'Not connected') +
-                        (c.updatedAt ? ' · updated ' + esc(new Date(c.updatedAt).toLocaleString()) : '') + '</div></div>' +
+                        '<div class="panel-title">' + esc(c.name) + ' <span class="tag ' + (c.connected ? 'green' : 'red') + '">' + (c.connected ? 'Connected' : 'Not connected') + '</span></div></div>' +
                         (c.connected ? '<button class="btn small danger" data-ay-conn-disconnect="' + esc(c.name) + '">Disconnect</button>' : '') +
                         '</div><div class="panel-body"><div class="form-grid">' +
                         fields.map(f => '<div class="form-row"><label>' + esc(f) + '</label><input class="field" type="password" autocomplete="off" id="ay-conn-' + esc(c.name) + '-' + esc(f) + '"></div>').join('') +
@@ -3122,15 +3007,16 @@ td { font-size:12.5px; line-height:1.5; }
                 box.innerHTML = (body.users || []).map(g =>
                     '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><div>' +
                     '<div class="panel-title">' + esc(g.user.name) + ' (' + esc(g.user.role) + ')</div>' +
-                    '<div class="item-sub">' + esc(g.user.email || g.user.id) + ' · ' +
-                    g.loginSessions.filter(x => x.active).length + ' active login session(s) · ' +
-                    g.connectSessions.length + ' connect session(s) · ' +
-                    g.conversations.length + ' conversation(s)</div></div></div>' +
+                    '</div><div class="pill-row">' +
+                    '<span class="tag">' + esc(g.user.email || g.user.id) + '</span>' +
+                    '<span class="tag">' + g.loginSessions.filter(x => x.active).length + ' login</span>' +
+                    '<span class="tag">' + g.connectSessions.length + ' connect</span>' +
+                    '<span class="tag">' + g.conversations.length + ' conversations</span></div></div>' +
                     '<div class="panel-body">' +
                     (g.conversations.length ? g.conversations.map(c =>
                         '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border,#333)">' +
                         '<div><div class="item-name">' + esc(c.title || 'Untitled') + '</div>' +
-                        '<div class="item-sub">' + esc(c.id) + ' · ' + c.messageCount + ' messages · updated ' +
+                        '<div class="item-sub mono">' + esc(c.id) + ' · ' + c.messageCount + ' · ' +
                         esc(new Date(c.updatedAt).toLocaleString()) + '</div></div>' +
                         '<div class="row-actions"><button class="btn small" data-ay-conv-view="' + esc(c.id) + '">View</button>' +
                         '<button class="btn small danger" data-ay-conv-delete="' + esc(c.id) + '">Delete</button></div></div>').join('')
@@ -3169,7 +3055,6 @@ td { font-size:12.5px; line-height:1.5; }
             }
             AY_LOADERS[view]().catch(e => toast('Load failed: ' + e.message));
         }));
-        ayCheckDefaultPassword();
     </script>
 </body>
 </html>

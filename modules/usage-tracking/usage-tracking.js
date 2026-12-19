@@ -52,7 +52,9 @@ function createUsageTracker(db) {
       provider TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT '',
       ms INTEGER NOT NULL DEFAULT 0,
-      user_id TEXT NOT NULL DEFAULT ''
+      user_id TEXT NOT NULL DEFAULT '',
+      session_id TEXT NOT NULL DEFAULT '',
+      conversation_id TEXT NOT NULL DEFAULT ''
     )`,
     `CREATE TABLE IF NOT EXISTS session_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,6 +69,10 @@ function createUsageTracker(db) {
     )`,
   ];
   for (const sql of TABLES) db.exec(sql);
+  // Existing databases predate session columns on request_log.
+  const requestLogCols = db.prepare("PRAGMA table_info(request_log)").all().map((c) => c.name);
+  if (!requestLogCols.includes("session_id")) db.exec("ALTER TABLE request_log ADD COLUMN session_id TEXT NOT NULL DEFAULT ''");
+  if (!requestLogCols.includes("conversation_id")) db.exec("ALTER TABLE request_log ADD COLUMN conversation_id TEXT NOT NULL DEFAULT ''");
 
   function now() {
     return Date.now();
@@ -179,7 +185,7 @@ function createUsageTracker(db) {
   function recordRequestLog(entry) {
     const e = entry || {};
     const res = dbRun(
-      "INSERT INTO request_log (at, route, agent, model, provider, status, ms, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO request_log (at, route, agent, model, provider, status, ms, user_id, session_id, conversation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         now(),
         typeof e.route === "string" ? e.route : "",
@@ -189,6 +195,8 @@ function createUsageTracker(db) {
         typeof e.status === "string" ? e.status : "",
         Number.isInteger(e.ms) && e.ms >= 0 ? e.ms : 0,
         typeof e.userId === "string" ? e.userId : "",
+        typeof e.sessionId === "string" ? e.sessionId : "",
+        typeof e.conversationId === "string" ? e.conversationId : "",
       ]
     );
     return { ok: true, id: Number(res.lastInsertRowid) };
@@ -285,7 +293,7 @@ function createUsageTracker(db) {
   function listRecentRequests(limit) {
     if (!validLimit(limit)) throw new Error("invalid limit");
     return db.prepare(
-      "SELECT id, at, route, agent, model, provider, status, ms, user_id FROM request_log ORDER BY id DESC LIMIT ?"
+      "SELECT id, at, route, agent, model, provider, status, ms, user_id, session_id, conversation_id FROM request_log ORDER BY id DESC LIMIT ?"
     ).all(limit);
   }
 
