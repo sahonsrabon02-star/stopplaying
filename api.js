@@ -996,7 +996,10 @@ async function callModel(agentId, messages, counter, tools, opts) {
       };
     }
     lastError = one.error;
-    state.health.markFailure(cand.provider, one.error);
+    // A media rejection is a model-capability fact, not provider ill
+    // health: marking the provider down would also block the honest
+    // placeholder fallback turn on the same provider.
+    if (!(opts && opts.mediaRequired)) state.health.markFailure(cand.provider, one.error);
     if (one.rate_limited) state.health.setRateLimited(cand.provider, 60000);
   }
   // Phase Q: record the failure too (the model/agent/provider were tried).
@@ -1186,7 +1189,10 @@ async function callModelStream(agentId, messages, counter, tools, onToken, opts)
       };
     }
     lastError = one.error;
-    state.health.markFailure(cand.provider, one.error);
+    // A media rejection is a model-capability fact, not provider ill
+    // health: marking the provider down would also block the honest
+    // placeholder fallback turn on the same provider.
+    if (!(opts && opts.mediaRequired)) state.health.markFailure(cand.provider, one.error);
     if (one.rate_limited) state.health.setRateLimited(cand.provider, 60000);
   }
   recordModelCall(agentId, resolved.model, Array.from(tried)[0] || "", null, false, Date.now() - started, opts && opts.usage);
